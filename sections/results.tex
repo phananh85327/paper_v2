@@ -6,7 +6,10 @@
 % choice), cost against effectiveness with the search's GPU hours as the yardstick (7.3), why the
 % searched sets lose (end of 7.4) and why GAT leads (7.5), both from the Discussion, and a few
 % numbers from the appendix in the text. Every number is \val{} from numbers.tex. Tables: T4
-% (tab:main), T7 (tab:cost); figures: F3 (fig:sets), F4 (fig:weights).
+% (tab:main), T7 (tab:cost); figures: F3 (fig:sets), F4 (fig:weights). 13 December: the control run
+% of 12 December (a1 with PCP in place of PPCCPP, seed 1) as the paragraph "A control run" at the
+% end of 7.4, with the share of random draws that hold a dense category path; their values are
+% \val{chk-...} from numbers_check.tex. The details are in the supplement's Full results.
 \section{Results}
 \label{sec:results}
 
@@ -125,8 +128,17 @@ through a self-loop in every graph, so an empty channel only repeats them. HAN d
 channels. The searched sets then lack a category path that reaches books and music, and that is
 where they lose most. The search may also make less of a dense path than HAN, as it averages the
 path's features over all endpoints, while HAN attends over \val{han-set-topk} selected neighbours.
-However, the product-group check only locates the loss and does not show that a dense category path
-would remove it.
+
+\paragraph{A control run.} After these results, one run per size (seed~1) tested this account. In
+\code{a1}, \code{PCP} (the dense category path of M5 and M6) replaced the near-empty
+\code{PPCCPP}, which HAN always drops. Hit@10 rose from \val{chk-a1-4-hit} to \val{chk-f4-hit} at
+four paths (\val{chk-f4-below-m5} below M5) and from \val{chk-a1-6-hit} to \val{chk-f6-hit} at six
+(\val{chk-f6-below-m6} below M6, as HAN drops \val{chk-f6-dropped} near-empty paths). On
+products \code{PCCP} cannot reach, the gap to the manual set fell from \val{chk-a1-4-gap-no} to
+\val{chk-f4-gap-no} and from \val{chk-a1-6-gap-no} to \val{chk-f6-gap-no}. This also explains the
+random control: \val{chk-dense-n} of the \val{search-cands} candidates are dense category paths, so
+\val{chk-dense-p4}\% of all possible four-path draws and \val{chk-dense-p6}\% of six-path ones hold
+one. One post-hoc run does not change the main result.
 
 \subsection{Other models}
 \label{sec:res-models}

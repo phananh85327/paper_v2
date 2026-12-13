@@ -156,8 +156,25 @@ and the full ranking (Section~\ref*{P-sec:res-models}): HAN's popular products w
 \val{split-negatives} random negatives, while metapath2vec's long-tail products do relatively better
 against all products, the kind of disagreement \citet{krichene2022sampled} warn about.
 
+\paragraph{The control run.} After the main results, one run per size tested whether a dense
+category path closes the gap (Section~\ref*{P-sec:res-weights}): \code{PCP} replaced \code{PPCCPP}
+in \code{a1}, with the data, graphs, settings and seed~1 of the main runs. Table~\ref{tab:check}
+gives the results. At four paths the swapped set lies within the range of the random draws, and on
+full ranking it passes M5. HAN gives \code{PCP} \val{chk-f4-pcp-w} and \val{chk-f6-pcp-w} times an
+equal share. Validation BPR falls from \val{han-f4a1-val-s1} to \val{chk-f4-val} at four paths and
+from \val{han-f6a1-val-s1} to \val{chk-f6-val} at six, so choosing by validation would also prefer
+the swapped sets. The gain does not come from more popular recommendations: at four paths,
+\val{chk-f4-top1}\% of the swapped set's full-ranking top 10 come from the 1\% most-bought
+products, against \val{chk-a1-4-top1}\% for \code{a1} and \val{chk-m5-top1}\% for M5. The
+\val{chk-dense-n} category candidates that reach almost every product are \val{chk-dense-list}. All
+\val{chk-rand-with} random draws hold at least one of them, and no searched set does. As the run was
+made after the results and with one seed, we do not replace the searched sets with the swapped
+ones: changing a search's choice after seeing it lose would no longer test LMSPS. A search fixed in
+this way needs a new, independent test.
+
 \input{tables/t5_groups}
 \input{tables/t9_full}
+\input{tables/t10_check}
 
 \section{Reproducibility}
 \label{app:repro}
