@@ -1,20 +1,20 @@
 # Fdb version 4
-["bibtex supplement_v2"] 1795613880.75232 "supplement_v2.aux" "supplement_v2.bbl" "supplement_v2" 1795613885.02435 0
+["bibtex supplement_v2"] 1797147058.74666 "supplement_v2.aux" "supplement_v2.bbl" "supplement_v2" 1797147063.99372 0
   "./notes_extra.bib" 1795613560 5761 ebfa2c2021c9539093db90500db556f0 ""
   "./reading_list.bib" 1795613560 14617 89ecceb4bb014b94ec6079d595d6be44 ""
   "./references.bib" 1795613560 9809 ed900e59f97e8d77784b30af7fe0c67f ""
   "e:/texlive/2026/texmf-dist/bibtex/bst/acmart/ACM-Reference-Format.bst" 1795096468 94292 6c9c536013d461258ea4a4813fe90aa8 ""
-  "supplement_v2.aux" 1795613883 9374 61c0f28ae52454c3dae2ba4585fb7d06 "pdflatex"
+  "supplement_v2.aux" 1797147062 10052 429f187eebb73539ddadbf735eaf785f "pdflatex"
   (generated)
   "supplement_v2.bbl"
   "supplement_v2.blg"
   (rewritten before read)
-["cusdep tex aux paper_v2"] 0 "paper_v2.tex" "paper_v2.aux" "paper_v2" 1795613885.02497 -1
-  "paper_v2.tex" 1795613560 4777 b9077dc6dfbd018491d7119edff25f7e ""
+["cusdep tex aux paper_v2"] 1797147053.14216 "paper_v2.tex" "paper_v2.aux" "paper_v2" 1797147063.9945 0
+  "paper_v2.tex" 1797147033 5120 ab80ef34351c8839136ef638e1ef2b77 ""
   (generated)
   "paper_v2.aux"
   (rewritten before read)
-["pdflatex"] 1795613881.1391 "supplement_v2.tex" "supplement_v2.pdf" "supplement_v2" 1795613885.02509 0
+["pdflatex"] 1797147059.18039 "supplement_v2.tex" "supplement_v2.pdf" "supplement_v2" 1797147063.99468 0
   "e:/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1795097266 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "e:/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1795097431 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "e:/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1795097431 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -314,13 +314,15 @@
   "e:/texlive/2026/texmf.cnf" 1795098767 713 e69b156964470283e0530f5060668171 ""
   "figures/f1_pipeline.tex" 1795613560 3240 f89441e76f4acf9de9d0c56466b58eaf ""
   "numbers.tex" 1795613560 59386 cf53927561dcd4667084f4c9d29ca8c1 ""
-  "paper_v2.aux" 1795613870 16929 5da8de498e0ce9f2294f8c53f5d4bb47 "cusdep tex aux paper_v2"
-  "paper_v2.tex" 1795613560 4777 b9077dc6dfbd018491d7119edff25f7e ""
-  "sections/appendix.tex" 1795613560 15617 0f7b1d72be4cf1cd20fca3e299e7b2bd ""
-  "supplement_v2.aux" 1795613883 9374 61c0f28ae52454c3dae2ba4585fb7d06 "pdflatex"
-  "supplement_v2.bbl" 1795613881 5369 652a7a06fd41315515d2388b945b60dc "bibtex supplement_v2"
-  "supplement_v2.out" 1795613883 1457 3786c40f7a594d201b19ceae412cf915 "pdflatex"
-  "supplement_v2.tex" 1795613560 4302 fc02e307795e4fe787eafe6ab7d3aafe ""
+  "numbers_check.tex" 1797147033 3120 fa6f6af24aef84e72d47f513fcd5572e ""
+  "paper_v2.aux" 1797147050 17029 5658b4fd7efdb83f9102d02daf5d9e45 "cusdep tex aux paper_v2"
+  "paper_v2.tex" 1797147033 5120 ab80ef34351c8839136ef638e1ef2b77 ""
+  "sections/appendix.tex" 1797147033 17291 2f9a2ae7d62b5c3a41f5b69b37bad287 ""
+  "supplement_v2.aux" 1797147062 10052 429f187eebb73539ddadbf735eaf785f "pdflatex"
+  "supplement_v2.bbl" 1797147059 5369 652a7a06fd41315515d2388b945b60dc "bibtex supplement_v2"
+  "supplement_v2.out" 1797147062 1457 3b82135894c913f92fb316e5b467ac1d "pdflatex"
+  "supplement_v2.tex" 1797147033 4636 eaf8ce998c646f42b2e1dc055817866b ""
+  "tables/t10_check.tex" 1797147033 1249 d6b4435eed9b21c107ca7d9571de773c ""
   "tables/t2_graph.tex" 1795613560 2107 ee7183b581847a270ed4e82d85ab5108 ""
   "tables/t3b_random.tex" 1795613560 994 5efba0a560746ba507c78e1bb94e88be ""
   "tables/t5_groups.tex" 1795613560 1963 da6d8c563ac262e0de33d4d5e2f7f812 ""
