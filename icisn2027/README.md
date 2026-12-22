@@ -29,7 +29,10 @@ exists and lists every number typed into the text with the values it matches.
 `progress.py` lists the blocks still in Vietnamese. `docx_to_source.py` writes a Word file as a
 block source, for a new version from the teacher.
 
-Needs Python with `python-docx` and `lxml`, and LibreOffice for the PDF.
+Needs Python with `python-docx` and `lxml`, and LibreOffice with its Math module
+(`libreoffice-math`) for the PDF. Without the Math module the PDF shows no equations. With
+it, LibreOffice still draws the nested brackets of equation (2) as an inverted question mark.
+Word draws the equation correctly, so check equations and the final page count in Word.
 
 ## Source format
 

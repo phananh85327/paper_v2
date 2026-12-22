@@ -61,76 +61,76 @@ Automatic meta-path discovery has been approached in several ways. Query-based m
 Building on this, we adapt LMSPS to user–product link prediction and judge the resulting meta-path sets with the recommendation model of the second stage. The comparisons **HAN versus HAN + LMSPS** and **metapath2vec versus metapath2vec + LMSPS** use the same number of meta-paths on both sides, so that the effect of automatic selection is measured within each model. Both sampled and full-ranking Hit@10 are reported, because sampled metrics can order models differently from a full ranking [7].
 
 ::heading1
-Dữ liệu và phát biểu bài toán
+Data and Problem Statement
 
 ::heading2
-Đồ thị sản phẩm
+Product Graph
 
 ::p1a
-Amazon-Meta chứa dữ liệu danh mục, sản phẩm và đánh giá được thu thập năm 2006 [8]. Đồ thị gồm ba kiểu nút là sản phẩm (P), người dùng (U) và danh mục (C), cùng bốn quan hệ P–P (mua kèm), P–C (thuộc danh mục lá), C–C (phân cấp danh mục) và U–P (đánh giá tích cực). Đặc trưng sản phẩm gồm vectơ LSA 256 chiều của tiêu đề và nhóm sản phẩm. Đặc trưng người dùng là vectơ nhị phân 64 chiều sinh từ mã định danh bằng hàm băm, nhờ đó đặc trưng đầu vào của người dùng không mã hóa các lượt đánh giá. Các meta-path ứng viên đều bắt đầu và kết thúc ở nút sản phẩm.
+The Amazon-Meta dataset [8] holds category, product and review data crawled from Amazon in 2006. The graph has three node types: products (P), users (U) and categories (C). Its four relations are also bought (P–P), leaf category (P–C), parent and child (C–C) and positive review (U–P). A product's features are its product group and a {v:title-dim}-dimensional LSA vector of its title. A user's features are only a {v:user-dim}-dimensional binary vector hashed from the customer ID, so they never encode the user's reviews. All candidate meta-paths start and end at a product.
 
 ::heading2
-Làm sạch và phân chia dữ liệu
+Data Cleaning and Splitting
 
 ::p1a
-Một lượt đánh giá có thể xuất hiện dưới nhiều ấn bản của cùng một tác phẩm [11]. Khi chia ngẫu nhiên theo cạnh, các bản sao của một tương tác có thể nằm ở cả tập huấn luyện và tập kiểm thử [5, 6]. Hai sản phẩm được gộp nếu trùng ít nhất ba dòng đánh giá và số dòng trùng chiếm ít nhất 50% số dòng của sản phẩm có ít đánh giá hơn. Dòng trùng phải khớp người dùng, ngày, số sao và hai số đếm bình chọn. Các dòng xuất hiện ở ít nhất 50 sản phẩm được bỏ qua khi đối chiếu. Mỗi cụm giữ sản phẩm đại diện có nhiều dòng đánh giá nhất.
+The same review can appear under several editions of one work [11]. With a random split by edge, the copies of one interaction can then fall into both the training and the test set [5, 6]. We merge two products when they share at least {v:rule-edition-shared} identical review lines that make up at least {v:rule-edition-overlap-pct}% of the lines of the product with fewer reviews. Identical lines must match in user, date, rating and both vote counts. Lines that appear under more than {v:rule-edition-maxrun} products are ignored in this comparison. Each cluster keeps the member with the most review lines.
 
 ::Normal
-Quy trình loại tài khoản có từ 50 đánh giá trở lên cho một sản phẩm, giữ đánh giá từ 4 sao trở lên, trừ trường hợp có ít nhất 5 lượt bình chọn và tỷ lệ hữu ích dưới 20%. Sau khi giữ một tương tác trên mỗi cặp người dùng–tác phẩm, quy trình lọc lặp theo 5-core. Đồ thị thu được gồm 48.883 sản phẩm, 53.569 người dùng, 37.411 danh mục và 819.847 tương tác tích cực. So với phiên bản trước khi gộp ấn bản và lọc tài khoản, tỷ lệ cạnh kiểm thử có tương tác tương đương trong tập huấn luyện giảm từ 73,0% xuống 0,010%.
+We drop every account with at least {v:rule-placeholder-repeats} reviews on a single product. A review is a positive interaction when its rating is at least {v:rule-pos-rating} stars, unless at least {v:rule-helpful-votes} readers voted on it and fewer than {v:rule-helpful-pct}% found it helpful. After one interaction is kept per user and work, an iterative {v:rule-kcore}-core filter keeps the users and products with at least {v:rule-kcore} interactions each. The resulting graph has {v:after-products} products, {v:after-users} users, {v:after-categories} categories and {v:after-edges} positive interactions. Compared with the data before merging editions and filtering accounts, the share of test edges with an equivalent interaction in training falls from {v:before-testleak-pct}% to {v:after-testleak-pct}%.
 
 ::Normal
-Tập cạnh U–P được chia ngẫu nhiên một lần theo tỷ lệ 80/10/10, gồm 655.879 cạnh huấn luyện, 81.984 cạnh xác thực và 81.984 cạnh kiểm thử. Đồ thị dẫn xuất và bước đi ngẫu nhiên chỉ sử dụng cạnh đánh giá thuộc tập huấn luyện. Tập xác thực phục vụ lựa chọn và dừng huấn luyện. Tập kiểm thử dùng để báo cáo kết quả. Phép chia theo cạnh chưa xét thứ tự thời gian [12].
+The U–P edges are split once at random into {v:split-train} training, {v:split-val} validation and {v:split-test} test edges (80/10/10). Every derived graph and every random walk uses the training edges only. The validation edges guide selection and early stopping, and the test edges only report results. The split by edge ignores the review dates [12].
 
 ::heading1
-Phương pháp đề xuất
+Proposed Method
 
 ::heading2
-Quy trình tích hợp và hàm xếp hạng
+Integration Pipeline and Ranking Loss
 
 ::p1a
-Hình 1 mô tả hai giai đoạn. LMSPS tiếp nhận đồ thị huấn luyện, tìm và tổng hợp các tập meta-path. HAN hoặc metapath2vec tiếp nhận tập đã chọn rồi học biểu diễn phục vụ xếp hạng. Với vectơ biểu diễn người dùng eᵤ và sản phẩm hₚ, điểm của cặp được tính theo (1). LMSPS và HAN tối ưu hàm Bayesian Personalized Ranking (BPR) [15] trong (2).
+Fig. 1 shows the two stages. LMSPS takes the training graph, searches for meta-path sets and combines the results of many runs. HAN or metapath2vec then takes a chosen set and learns the representations used for ranking. With a user vector *e*_{*u*} and a product vector *h*_{*p*}, a pair is scored by (1). LMSPS and HAN minimize the Bayesian Personalized Ranking (BPR) loss [15] in (2).
 
 ::figure copy=1
 
 ::figurecaption
-**Hình 1. **Quy trình tích hợp LMSPS với HAN và metapath2vec.
+**Fig. 1.** Pipeline for integrating LMSPS with HAN and metapath2vec.
 
 ::equation copy=1
 
 ::equation copy=2
 
 ::Normal
-Sản phẩm p⁺ là một tương tác tích cực trong tập huấn luyện. Sản phẩm p⁻ được lấy từ các sản phẩm người dùng u chưa có cạnh huấn luyện. Metapath2vec cũng dùng điểm tích vô hướng trong (1) để xếp hạng, sau khi học embedding bằng skip-gram.
+Here *p*^{+} is a product that user *u* has a positive training edge to, and *p*^{−} is sampled from the products that *u* has no training edge to. After learning its embeddings with skip-gram, metapath2vec also ranks by the dot product in (1).
 
 ::heading2
-Điều chỉnh LMSPS cho dự đoán liên kết
+Adapting LMSPS to Link Prediction
 
 ::p1a
-Các meta-path dài từ một đến năm bước tạo ra 55 ứng viên. Gộp các cặp đường đi thuận–ngược cho cùng đồ thị sau khi đối xứng hóa còn 36 ứng viên. Với mỗi meta-path, đặc trưng được lan truyền bằng phép lấy trung bình dọc theo đường đi. Siêu mạng gán trọng số kiến trúc cho mỗi ứng viên, lấy mẫu M meta-path ở từng epoch và kết hợp đặc trưng bằng trọng số Gumbel-softmax. Biểu diễn sản phẩm thu được sau ánh xạ tuyến tính theo từng meta-path, tổng có trọng số, PReLU và dropout. Mạng tìm kiếm học riêng embedding người dùng 512 chiều.
+Meta-paths of 1 to {v:search-hops} hops give {v:search-cands-raw} candidates. A path and its reverse give the same graph once made symmetric, so merging each such pair leaves {v:search-cands} candidates. For each meta-path, the features are propagated by averaging step by step along the path. A supernet gives each candidate an architecture weight, samples *M* meta-paths in each epoch and fuses their features with Gumbel-softmax weights. A product's representation comes from a linear map per meta-path, a weighted sum, PReLU and dropout. The search network learns its own {v:search-hidden}-dimensional embedding for each user.
 
 ::Normal
-Trọng số mạng được cập nhật trên tập huấn luyện và trọng số kiến trúc trên tập xác thực. Để đặc trưng đi qua nút người dùng không chứa chính cạnh tích cực đang chấm điểm, tập cạnh huấn luyện được chia thành bốn phần. Quy trình tính bốn phiên bản đặc trưng, mỗi phiên bản loại một phần. Cạnh huấn luyện sử dụng đặc trưng từ phiên bản đã loại phần chứa cạnh đó.
+The network weights are updated on the training edges and the architecture weights on the validation edges. So that the features of paths through users never contain the very positive edge being scored, the training edges are split into {v:search-folds} parts. The features are computed in {v:search-folds} versions, each leaving out one part. A training edge uses the features from the version that leaves out its own part.
 
 ::Normal
-Mỗi lần tìm kiếm kéo dài 150 epoch, với 15 epoch đầu sử dụng toàn bộ ứng viên. Sau khi thu hẹp còn 10 ứng viên, có 210 tập con ở mỗi kích thước M = 4 hoặc M = 6. Mỗi tập được chấm một lần bằng BPR xác thực với 99 mẫu âm cố định cho mỗi cạnh tích cực và không thêm nhiễu Gumbel ở bước này. Quy trình ghi nhận cả các tập có mất mát cách tập tốt nhất không quá 0,01.
+A search run lasts {v:search-epochs} epochs, the first {v:search-warmup} with all candidates. Once the pool has shrunk to {v:search-pool} candidates, there are {v:search-sets} subsets of each size *M* = 4 or *M* = 6. Each set is scored once by its validation BPR against {v:split-negatives} fixed negatives per positive edge, without Gumbel noise at this step. Each run also records the sets whose loss is within {vt:search-delta} of the best set.
 
 ::heading2
-Tổng hợp kết quả tìm kiếm
+Combining the Search Results
 
 ::p1a
-Qua 30 lần tìm kiếm với mỗi kích thước, số tập thắng khác nhau lần lượt là 26 và 30. Theo tiêu chí dung sai 0,01, trung vị số tập gần tốt nhất trên 210 tập là 60 với M = 4 và 78 với M = 6. Vì nhiều tập có điểm gần nhau, quy trình tổng hợp điểm xác thực giữa các lần chạy bằng mô hình cộng hiệu ứng của lần chạy và hiệu ứng của tập. Các tập được xét phải xuất hiện trong ít nhất năm lần chạy. Cửa sổ một sai số chuẩn giữ hai tập a1 và a2 với M = 4. Với M = 6, cửa sổ có 32 tập và hai tập có tổng độ dài meta-path thấp nhất được chọn.
+The {v:search-runs} runs with *M* = 4 produce {v:search-winners-4} different winners, and those with *M* = 6 produce {v:search-winners-6}. A median of {v:search-tie-med-4} of the {v:search-sets} sets score within {vt:search-delta} of the best set with *M* = 4, and {v:search-tie-med-6} with *M* = 6. Because so many sets score alike, we combine the validation scores across runs with an additive model of a run effect and a set effect. Only sets scored in at least five runs are compared. With *M* = 4, the one-standard-error window holds {v:search-window-4} sets: a1 and a2. With *M* = 6, the window holds {v:search-window-6} sets, and the two with the lowest total meta-path length are chosen.
 
 ::Normal
-Tập đồng thuận c được xác định theo tần suất xuất hiện của từng meta-path. Ở mỗi lần chạy, trong các tập nằm trong dung sai, quy trình ưu tiên tập có các meta-path thường gặp trong những tập thắng ở các lần chạy còn lại. Sau đó lấy M meta-path xuất hiện nhiều nhất trong các lựa chọn này. Ba tập a1, a2 và c được chuyển sang cả hai mô hình gợi ý ở mỗi kích thước.
+The consensus set c is based on how often each meta-path appears. Each run votes for the set within its tolerance whose meta-paths appear most often in the winners of the other runs. The *M* meta-paths that appear most often among these votes form c. The three sets a1, a2 and c of each size go to both recommendation models.
 
 ::heading2
-Tích hợp với mô hình gợi ý
+Integration with Recommendation Models
 
 ::p1a
-Trong HAN + LMSPS, mỗi meta-path xác định một đồ thị lân cận trên các sản phẩm. Sau mỗi bước, phép cắt tỉa giữ tối đa 20 láng giềng mạnh nhất theo số đường đi. Đồ thị được nhị phân hóa, đối xứng hóa và bổ sung khuyên tự nối. Tầng chú ý cấp nút tổng hợp thông tin từ láng giềng, còn chú ý cấp ngữ nghĩa kết hợp các biểu diễn theo meta-path. Các tầng chú ý theo từng meta-path có cùng khởi tạo và trọng số ngữ nghĩa được giữ bằng nhau trong 15 epoch đầu. HAN học embedding người dùng và embedding sản phẩm theo mục tiêu BPR.
+In HAN + LMSPS, each meta-path defines a neighbour graph over the products. After every hop, pruning keeps each product's {v:han-set-topk} strongest neighbours by walk count. The graph is then made binary and symmetric, and each product gets a self-loop. A node-level attention layer aggregates information from the neighbours, while semantic-level attention combines the per-meta-path representations. The attention layers of all meta-paths start from the same weights, and the semantic weights are held equal for the first {v:han-set-beta-warmup} epochs. HAN learns the user and product embeddings with the BPR objective.
 
 ::Normal
-Trong metapath2vec + LMSPS, các meta-path xác định mẫu kiểu nút lặp lại cho bước đi ngẫu nhiên bắt đầu tại sản phẩm. Skip-gram học biểu diễn người dùng và sản phẩm từ các chuỗi nút. Các meta-path nhận cùng ngân sách bước đi. Hai mô hình gợi ý được huấn luyện sau khi LMSPS hoàn thành việc lựa chọn tập.
+In metapath2vec + LMSPS, each meta-path gives a repeated template of node types for random walks that start at products. A skip-gram model learns user and product representations from the walks. All meta-paths of a set get the same walk budget. Both recommendation models are trained after LMSPS has finished choosing the sets.
 
 ::heading1
 Thiết lập thực nghiệm

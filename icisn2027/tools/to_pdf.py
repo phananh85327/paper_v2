@@ -1,7 +1,9 @@
 #!/usr/bin/env python
 """Export a Word file to PDF with LibreOffice and report its pages, for checking length and
 layout. Without Times New Roman, LibreOffice uses Liberation Serif, which has the same metrics,
-so the page count matches Word closely; check the final count in Word itself.
+so the page count matches Word closely; check the final count in Word itself. Equations need
+LibreOffice's Math module (the libreoffice-math package), and even with it LibreOffice draws
+the nested brackets of equation (2) as an inverted question mark; Word draws them correctly.
 
     python icisn2027/tools/to_pdf.py icisn2027/build/paper_en.docx
 """
