@@ -61,7 +61,7 @@ numbers files (`numbers.tex`, `numbers_check.tex`, `numbers_v3.tex`, the ones pa
 
 - The teacher's structure and framing stay; the English wording follows paper_v2 wherever a
   passage matches, and every number comes from the numbers files.
-- Nothing is cut for length until the full English text exists; trimming comes last.
+- ICISN accepts at most 10 pages. The longer text from before the final cuts is in commit ef2dcce.
 - `build_docx.py` on `src/paper_vi.txt` reproduces the teacher's file exactly (checked element by
   element and page by page), so any change in the English build comes from the English source and
   the layout options set in it.

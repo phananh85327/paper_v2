@@ -16,7 +16,7 @@ Faculty of Information Technology, Ho Chi Minh City University of Industry and T
 phananh85327@gmail.com (\*Corresponding author)
 
 ::abstract
-**Abstract.** In recommender systems built on heterogeneous graphs, meta-paths describe how products relate through co-purchases, categories or user reviews. We propose HAN + LMSPS, a two-stage pipeline that adapts the meta-path search LMSPS to user–product link prediction and passes the meta-paths it finds to the heterogeneous graph attention network HAN. On the cleaned Amazon-Meta graph, the search considers {v:search-cands} candidate meta-paths and combines {v:search-runs} runs for each set size. We compare HAN + LMSPS with HAN on manually designed sets of the same size and also examine the integration with metapath2vec. HAN + LMSPS trails HAN on sampled Hit@10 by {v:v3-han-4-hit-relabs}% with four meta-paths and {v:v3-han-6-hit-relabs}% with six. On full ranking, the differences are {v:v3-han-4-fhit-rel}% with four meta-paths and {v:v3-han-6-fhit-rel}% with six. With metapath2vec, the LMSPS sets trail by {v:v3-mtv-4-hit-relabs}% and {v:v3-mtv-6-hit-relabs}% on sampled Hit@10. On full ranking they are {v:v3-mtv-4-fhit-relabs}% ahead with four meta-paths and {v:v3-mtv-6-fhit-relabs}% behind with six. All {v:search-runs-total} search runs take about {v:search-total-h} GPU hours on one consumer GPU. With this budget and no domain knowledge, the LMSPS sets come on average within about {vt:v3-han-6-hit-relabs}% of the manual ones in HAN on sampled Hit@10. An analysis of the selected sets shows that the coverage of category meta-paths, the way each model encodes the paths and the ranking protocol are all related to the results. The adapted pipeline and the same-size protocol give a baseline for future meta-path search methods in recommendation.
+**Abstract.** In recommender systems built on heterogeneous graphs, meta-paths describe how products relate through co-purchases, categories or user reviews. We propose HAN + LMSPS, a two-stage pipeline that adapts the meta-path search LMSPS to user–product link prediction and passes the meta-paths it finds to the heterogeneous graph attention network HAN. On the cleaned Amazon-Meta graph, the search considers {v:search-cands} candidate meta-paths and combines {v:search-runs} runs for each set size. We compare HAN + LMSPS with HAN on manually designed sets of the same size and also examine the integration with metapath2vec. HAN + LMSPS trails HAN on sampled Hit@10 by {v:v3-han-4-hit-relabs}% with four meta-paths and {v:v3-han-6-hit-relabs}% with six. On full ranking, the differences are {v:v3-han-4-fhit-rel}% and {v:v3-han-6-fhit-rel}%. With metapath2vec, the LMSPS sets trail by {v:v3-mtv-4-hit-relabs}% and {v:v3-mtv-6-hit-relabs}% on sampled Hit@10, while on full ranking they are {v:v3-mtv-4-fhit-relabs}% ahead with four meta-paths and {v:v3-mtv-6-fhit-relabs}% behind with six. All {v:search-runs-total} search runs take about {v:search-total-h} GPU hours on one consumer GPU. With this budget and no domain knowledge, the LMSPS sets come on average within about {vt:v3-han-6-hit-relabs}% of the manual ones in HAN on sampled Hit@10. The coverage of category meta-paths, the way each model encodes the paths and the ranking protocol are all related to the results. The adapted pipeline and the same-size protocol give a baseline for future meta-path search methods in recommendation.
 
 ::keywords
 **Keywords:** Product recommendation · Heterogeneous graph · Meta-path selection · HAN · LMSPS · Link prediction
@@ -25,16 +25,16 @@ phananh85327@gmail.com (\*Corresponding author)
 Introduction
 
 ::p1a
-In product recommendation, the interaction history shows which items each user has reviewed, while categories and co-purchases add information on how products relate. Two products may be related because the same user reviewed them, because they share a category or because customers often buy them together. A heterogeneous graph holds these sources of information with several node and edge types. On such a graph, a *meta-path* is a sequence of node types and relations that describes how two nodes are connected. For example, PUP (product–user–product) links two products reviewed by the same user, and PCP (product–category–product) links two products in the same category.
+In product recommendation, the interaction history shows which items each user has reviewed, while categories and co-purchases add information on how products relate. A heterogeneous graph holds these sources of information with several node and edge types. On such a graph, a *meta-path* is a sequence of node types and relations that describes how two nodes are connected. For example, PUP (product–user–product) links two products reviewed by the same user, and PCP (product–category–product) links two products in the same category.
 
 ::Normal
-The heterogeneous graph attention network HAN [17] aggregates information from the neighbours along each meta-path and learns attention weights to combine the resulting representations. The input meta-paths decide which products can exchange information during learning. A path through categories may give enough neighbours to the products of one group but very few to those of another. Choosing a meta-path set therefore has to weigh the meaning of each relation, the coverage of products and the way the model uses the neighbours it receives. As the number of relation types and the path length grow, checking each candidate set with knowledge of the schema becomes hard to scale.
+The heterogeneous graph attention network HAN [17] aggregates information from the neighbours along each meta-path and learns attention weights to combine the resulting representations. The input meta-paths decide which products can exchange information during learning. A path through categories may give enough neighbours to the products of one group but very few to those of another. Choosing a meta-path set by hand therefore has to weigh the meaning of each relation and the coverage of products, which becomes hard to scale as the number of relation types and the path length grow.
 
 ::Normal
-LMSPS (Long-range Meta-path Search through Progressive Sampling) [9] narrows the set of candidates step by step during training. It was built for node classification. For product recommendation, the search objective has to reflect how well the products are ranked for each user. Building the features must also rule out graph paths that reveal the very interaction being predicted. In addition, the validation score of the search network and the quality of the recommendations after the paths go into HAN may differ, because the search network and HAN aggregate neighbourhood information in different ways. This raises the research question: **at the same number of meta-paths, how do the sets that LMSPS selects affect the recommendation quality of HAN, and what does the search cost?**
+LMSPS (Long-range Meta-path Search through Progressive Sampling) [9] narrows the set of candidates step by step during training. It was built for node classification. For product recommendation, the search objective has to reflect how well the products are ranked for each user. Building the features must also rule out graph paths that reveal the very interaction being predicted. In addition, a set that scores well in the search network may not give good recommendations in HAN, because the two aggregate neighbourhood information in different ways. This raises the research question: **at the same number of meta-paths, how do the sets that LMSPS selects affect the recommendation quality of HAN, and what does the search cost?**
 
 ::Normal
-We propose **HAN + LMSPS**, a two-stage pipeline. First, LMSPS is adapted to user–product link prediction with a ranking loss, and its results are combined over many search runs. Then HAN uses the selected meta-paths to learn product representations and rank the products. We also build **metapath2vec + LMSPS** to examine the results when the same meta-path sets are used by a model that learns representations from random walks. The contributions of this paper are as follows:
+We propose **HAN + LMSPS**, a two-stage pipeline in which LMSPS selects the meta-paths and HAN uses them to learn product representations and rank the products. We also build **metapath2vec + LMSPS** to examine the same sets in a model that learns representations from random walks. The contributions of this paper are as follows:
 
 ::bulletitem
 LMSPS adapted to user–product link prediction, with a ranking loss and controls that keep graph paths from revealing the edges being predicted (Sects. 4.1 and 4.2).
@@ -46,22 +46,19 @@ Two rules that combine many search runs into three meta-path sets for each set s
 A cleaned version of the Amazon-Meta dataset for link prediction, in which the share of test edges with a copy in training falls from {v:before-testleak-pct}% to {v:after-testleak-pct}% (Sect. 3.2).
 
 ::bulletitem
-A same-size protocol that compares HAN + LMSPS with HAN and metapath2vec + LMSPS with metapath2vec, with three seeds per set and both sampled and full ranking (Sects. 5 and 6). Together with the adapted pipeline, this protocol is a baseline that future meta-path search methods for recommendation can be compared against.
+A same-size protocol with three seeds per set and both sampled and full ranking (Sects. 5 and 6). Together with the adapted pipeline, it gives a baseline for future meta-path search methods in recommendation.
 
 ::heading1
 Related Work
 
 ::p1a
-Recommendation on heterogeneous graphs uses many relation types to represent how users and products are related. MCRec [4] weighs the meta-path-based context of each user–product pair with co-attention when it estimates how well the pair matches. HGRec [16], FHRec [13] and AMERec [19] learn one embedding per meta-path and fuse the embeddings with attention. These works show that meta-paths can bring signals such as co-reviews or shared categories into representation learning for recommendation.
+Several recommendation models learn from meta-paths on heterogeneous graphs. MCRec [4] weighs the meta-path-based context of each user–product pair with co-attention. HGRec [16], FHRec [13] and AMERec [19] learn one embedding per meta-path and fuse the embeddings with attention. These works show that meta-paths can bring signals such as co-reviews or shared categories into recommendation.
 
 ::Normal
-HAN [17] uses a set of meta-paths through two levels of attention. Node-level attention sets how much each neighbour contributes in the graph of each meta-path. Semantic-level attention combines the representations obtained from the different meta-paths. In metapath2vec [2], meta-paths fix the order of node types in random walks, and a skip-gram model learns node representations from the walks. Because the two models use meta-paths in different ways, the same meta-path set can give different recommendation results. This is why we evaluate the sets that LMSPS selects in both HAN and metapath2vec.
+HAN [17] uses a set of meta-paths through two levels of attention. Node-level attention weighs the neighbours along each meta-path, and semantic-level attention weighs the meta-paths. In metapath2vec [2], meta-paths fix the order of node types in random walks, and a skip-gram model learns node representations from the walks. The two models use meta-paths in different ways, so the same set can give different results. We therefore evaluate the sets that LMSPS selects in both.
 
 ::Normal
-Automatic meta-path discovery has been approached in several ways. Query-based methods find the *k* best meta-paths that connect two given nodes [20]. Other methods search for meta-structures with a genetic algorithm [3], build meta-path sets with reinforcement learning [14] or follow DARTS [10] and share parameters among the candidates in a differentiable search [1]. LMSPS [9] narrows the candidate space step by step with progressive sampling. The results of the original work focus on node classification, while product recommendation needs a ranking of the candidate products for each user.
-
-::Normal
-Building on this, we adapt LMSPS to user–product link prediction and judge the resulting meta-path sets with the recommendation model of the second stage. The comparisons **HAN versus HAN + LMSPS** and **metapath2vec versus metapath2vec + LMSPS** use the same number of meta-paths on both sides, so that the effect of automatic selection is measured within each model. Both sampled and full-ranking Hit@10 are reported, because sampled metrics can order models differently from a full ranking [7].
+Automatic meta-path discovery has been approached in several ways. Query-based methods find the *k* best meta-paths that connect two given nodes [20]. Other methods search for meta-structures with a genetic algorithm [3], build meta-path sets with reinforcement learning [14] or run a differentiable search [1] that follows DARTS [10]. LMSPS [9] narrows the candidates with progressive sampling, but its results focus on node classification. We adapt it to user–product link prediction and compare **HAN with HAN + LMSPS** and **metapath2vec with metapath2vec + LMSPS** at the same number of meta-paths, so that each model shows the effect of automatic selection.
 
 ::heading1
 Data and Problem Statement
@@ -70,13 +67,13 @@ Data and Problem Statement
 Product Graph
 
 ::p1a
-The Amazon-Meta dataset [8] holds category, product and review data crawled from Amazon in 2006. The graph has three node types: products (P), users (U) and categories (C). Its four relations are also bought (P–P), leaf category (P–C), parent and child (C–C) and positive review (U–P). A product’s features are its product group and a {v:title-dim}-dimensional LSA vector of its title. A user’s features are only a {v:user-dim}-dimensional binary vector hashed from the customer ID, so they never encode the user’s reviews. All candidate meta-paths start and end at a product.
+The Amazon-Meta dataset [8] holds category, product and review data crawled from Amazon in 2006. The graph has three node types: products (P), users (U) and categories (C). Its four relations are also bought (P–P), leaf category (P–C), parent and child (C–C) and positive review (U–P). Products are described by their product group and a {v:title-dim}-dimensional LSA vector of their title, and users by a {v:user-dim}-dimensional binary vector hashed from the customer ID. All candidate meta-paths start and end at a product.
 
 ::heading2
 Data Cleaning and Splitting
 
 ::p1a
-The same review can appear under several editions of one work [11]. With a random split by edge, the copies of one interaction can then fall into both the training and the test set [5, 6]. We merge two products when they share at least {v:rule-edition-shared} identical review lines that make up at least {v:rule-edition-overlap-pct}% of the lines of the product with fewer reviews. Identical lines must match in user, date, rating and both vote counts. Lines that appear under more than {v:rule-edition-maxrun} products are ignored in this comparison. Each cluster of merged products keeps the member with the most review lines.
+The same review can appear under several editions of one work [11]. With a random split by edge, the copies of one interaction can then fall into both the training and the test set [5, 6]. We merge two products when they share at least {v:rule-edition-shared} identical review lines that make up at least {v:rule-edition-overlap-pct}% of the lines of the product with fewer reviews. Identical lines match in user, date, rating and both vote counts, and lines found under more than {v:rule-edition-maxrun} products are ignored. Each group of merged products keeps the one with the most lines.
 
 ::Normal
 We drop every account with at least {v:rule-placeholder-repeats} reviews on a single product. A review is a positive interaction when its rating is at least {v:rule-pos-rating} stars, unless at least {v:rule-helpful-votes} readers voted on it and fewer than {v:rule-helpful-pct}% found it helpful. After one interaction is kept per user and work, an iterative {v:rule-kcore}-core filter keeps the users and products with at least {v:rule-kcore} interactions each. The resulting graph has {v:after-products} products, {v:after-users} users, {v:after-categories} categories and {v:after-edges} positive interactions. Compared with the data before merging editions and filtering accounts, the share of test edges with a copy in training falls from {v:before-testleak-pct}% to {v:after-testleak-pct}%.
@@ -88,7 +85,7 @@ The U–P edges are split once at random into {v:split-train} training, {v:split
 Problem Statement
 
 ::p1a
-The task is to predict the held-out U–P edges. For each user, a recommendation model ranks the products by a score, and the product of a held-out edge should come as close to the top as possible. The model reads the graph through a set of meta-paths. For a given set size *M*, the problem is to choose *M* of the candidate meta-paths for this set using only the training and validation edges.
+The task is to predict the held-out U–P edges by ranking the products for each user, so that the product of a held-out edge comes as close to the top as possible. The model reads the graph through a set of meta-paths. For a given set size *M*, the problem is to choose *M* of the candidate meta-paths using only the training and validation edges.
 
 ::heading1
 Proposed Method
@@ -97,7 +94,7 @@ Proposed Method
 Integration Pipeline and Ranking Loss
 
 ::p1a
-Figure 1 shows the two stages. LMSPS takes the training graph, searches for meta-path sets and combines the results of many runs. HAN or metapath2vec then takes a chosen set and learns the representations used for ranking. With a user vector *e*_{*u*} and a product vector *h*_{*p*}, a pair is scored by (1). LMSPS and HAN minimise the Bayesian Personalized Ranking (BPR) loss [15] in (2).
+Figure 1 shows the two stages. LMSPS takes the training graph, searches for meta-path sets and combines many runs. HAN or metapath2vec then takes a chosen set and learns the representations used for ranking. With a user vector *e*_{*u*} and a product vector *h*_{*p*}, a pair is scored by (1). LMSPS and HAN minimise the Bayesian Personalized Ranking (BPR) loss [15] in (2).
 
 ::equation copy=1
 
@@ -106,7 +103,7 @@ Figure 1 shows the two stages. LMSPS takes the training graph, searches for meta
 ::p1a
 Here *p*^{+} is a product that user *u* has a positive training edge to, and *p*^{−} is sampled from the products that *u* has no training edge to. After learning its embeddings with skip-gram, metapath2vec also ranks by the dot product in (1).
 
-::figure image=figures/fig1 width=12.2
+::figure image=figures/fig1 width=12.2 before=10
 Stage 1: LMSPS searches {v:search-cands} candidate meta-paths on the training graph of Amazon-Meta, and {v:search-runs} runs per set size are combined into meta-path sets. Stage 2: HAN uses the sets as meta-path graphs with attention and metapath2vec uses them for random walks with skip-gram. Both rank products for each user.
 
 ::figurecaption
@@ -119,10 +116,10 @@ Adapting LMSPS to Link Prediction
 Meta-paths of 1 to {v:search-hops} hops give {v:search-cands-raw} candidates. A path and its reverse give the same graph once made symmetric, so merging each such pair leaves {v:search-cands} candidates. For each meta-path, the features are propagated by averaging step by step along the path. A supernet gives each candidate an architecture weight, samples *M* meta-paths in each epoch and fuses their features with Gumbel-softmax weights. A product’s representation comes from a linear map per meta-path, a weighted sum, PReLU and dropout. The search network learns its own {v:search-hidden}-dimensional embedding for each user.
 
 ::Normal
-The network weights are updated on the training edges and the architecture weights on the validation edges. So that the features of paths through users never contain the very positive edge being scored, the training edges are split into {v:search-folds} parts. The features are computed in {v:search-folds} versions, each leaving out one part. A training edge uses the features from the version that leaves out its own part.
+The network weights are updated on the training edges and the architecture weights on the validation edges. So that the features of paths through users never contain the very edge being scored, the training edges are split into {v:search-folds} parts and the features are computed in {v:search-folds} versions, each without one part. A training edge uses the version without its own part.
 
 ::Normal
-A search run lasts {v:search-epochs} epochs, the first {v:search-warmup} with all candidates. The pool then shrinks step by step to the {v:search-pool} candidates with the largest architecture weights. This leaves {v:search-sets} sets of each size *M* = 4 or *M* = 6. Each set is scored once by its validation BPR against {v:split-negatives} fixed negatives per positive edge. The original LMSPS code adds Gumbel noise at this step. We leave it out, so a set’s score does not change when it is scored again. Each run also records the sets whose loss is within {vt:search-delta} of the best set.
+A search run lasts {v:search-epochs} epochs, the first {v:search-warmup} with all candidates. The pool then shrinks step by step to the {v:search-pool} candidates with the largest architecture weights. This leaves {v:search-sets} sets of each size *M* = 4 or *M* = 6. Each set is scored once by its validation BPR against {v:split-negatives} fixed negatives per positive edge. We leave out the Gumbel noise that the original LMSPS code adds at this step, so a set always gets the same score. Each run also records the sets whose loss is within {vt:search-delta} of the best set.
 
 ::heading2
 Combining the Search Results
@@ -137,10 +134,10 @@ The consensus set c is based on how often each meta-path appears. Each run votes
 Integration with Recommendation Models
 
 ::p1a
-In HAN + LMSPS, each meta-path defines a neighbour graph over the products. After every hop, pruning keeps each product’s {v:han-set-topk} strongest neighbours by walk count. The graph is then made binary and symmetric, and each product gets a self-loop. A node-level attention layer aggregates information from the neighbours, while semantic-level attention combines the per-meta-path representations. The attention layers of all meta-paths start from the same weights, and the semantic weights are held equal for the first {v:han-set-beta-warmup} epochs. HAN learns the user and product embeddings with the BPR objective.
+In HAN + LMSPS, each meta-path defines a neighbour graph over the products. After every hop, pruning keeps each product’s {v:han-set-topk} strongest neighbours by walk count. The graph is then made binary and symmetric, and each product gets a self-loop. The attention layers of all meta-paths start from the same weights, and the semantic weights are held equal for the first {v:han-set-beta-warmup} epochs.
 
 ::Normal
-In metapath2vec + LMSPS, each meta-path gives a repeated template of node types for random walks that start at products. A skip-gram model learns user and product representations from the walks. All meta-paths of a set get the same walk budget. Both recommendation models are trained after LMSPS has finished choosing the sets.
+In metapath2vec + LMSPS, each meta-path gives a repeated template of node types for random walks from products. All meta-paths of a set get the same walk budget.
 
 ::heading1
 Experimental Setup
@@ -149,7 +146,7 @@ Experimental Setup
 Configurations and Meta-path Sets
 
 ::p1a
-The experiments cover four configurations: HAN, HAN + LMSPS, metapath2vec and metapath2vec + LMSPS. HAN and metapath2vec use {v:v3-nsets-man} *manual* sets. They were designed from the graph’s relations, path length and coverage before any search or model result on the cleaned data. The two configurations with LMSPS use the {v:v3-nsets-srch} *searched* sets of Sect. 4.3. Table 1 lists all {v:v3-nsets} sets. The manual sets have names such as M6, in which the number is only a label. The name a1–4 stands for the searched set a1 with *M* = 4. The main comparisons are at *M* = 4 and *M* = 6, and the two sets with three meta-paths are reported for reference.
+The experiments cover four configurations: HAN, HAN + LMSPS, metapath2vec and metapath2vec + LMSPS. HAN and metapath2vec use {v:v3-nsets-man} *manual* sets, designed from the graph’s relations, path length and coverage before any search or model result on the cleaned data. The two configurations with LMSPS use the {v:v3-nsets-srch} *searched* sets of Sect. 4.3. Table 1 lists all {v:v3-nsets} sets. The number in a name such as M6 is only a label, while a1–4 stands for the searched set a1 with *M* = 4. The main comparisons are at *M* = 4 and *M* = 6, and the two sets with three meta-paths are reported for reference.
 
 ::tablecaption
 **Table 1.** Meta-path sets used in both models. P, U and C stand for product, user and category.
@@ -170,13 +167,13 @@ a2–6 | 6 | PCCP, PCCPCP, PPCCPP, PPUP, PUPPUP, PUPUP
 c–6 | 6 | PCCP, PCCPUP, PPCCPP, PPUPP, PUPPUP, PUPUP
 
 ::p1a before=12
-Each set is trained with three seeds in each model, {v:v3-runs-total} runs in all. HAN uses {v:han-set-num-heads} attention heads of {v:han-set-head-dim} dimensions and {v:han-set-hidden}-dimensional user embeddings. For metapath2vec, the embeddings have {v:mtv-set-dim} dimensions and the context window is {v:mtv-set-window}. Adam is used with a learning rate of {v:han-set-lr} for LMSPS and HAN and {v:mtv-set-lr} for metapath2vec. The checkpoint is chosen by validation BPR. Training stops when validation BPR has not fallen by more than {v:han-set-min-delta} for {v:han-set-patience} epochs in HAN or {v:mtv-set-patience} checks in metapath2vec. All runs used one NVIDIA {v:env-gpu} with Python {v:env-python} and PyTorch {v:env-torch} (CUDA {v:env-cuda}).
+Each set is trained with three seeds in each model, {v:v3-runs-total} runs in all. HAN uses {v:han-set-num-heads} attention heads of {v:han-set-head-dim} dimensions and {v:han-set-hidden}-dimensional user embeddings. For metapath2vec, the embeddings have {v:mtv-set-dim} dimensions and the context window is {v:mtv-set-window}. Adam is used with a learning rate of {v:han-set-lr} for LMSPS and HAN and {v:mtv-set-lr} for metapath2vec. The checkpoint is chosen by validation BPR. Training stops when validation BPR has not fallen by more than {v:han-set-min-delta} for {v:han-set-patience} epochs in HAN or {v:mtv-set-patience} checks in metapath2vec. All runs used one NVIDIA {v:env-gpu} with PyTorch {v:env-torch}.
 
 ::heading2
 Ranking Protocols and Metrics
 
 ::p1a
-In the sampled protocol, the true product is ranked against {v:split-negatives} fixed negatives. In the full protocol, it is ranked against every product that the user has no edge to. Ties count against the model, as the true product is placed below every candidate with the same score. Hit@10 is the share of test edges whose true product ranks in the top 10. Sampled Hit@10 is the main metric and was fixed in advance. Full-ranking results are reported because sampling can change the order of the models [7]. Welch’s two-sided *t*-test [18] describes the pairwise comparisons, with three seeds per set and *p*-values that are not corrected for multiple tests.
+In the sampled protocol, the true product is ranked against {v:split-negatives} fixed negatives. In the full protocol, it is ranked against every product that the user has no edge to. Ties count against the model. Hit@10 is the share of test edges whose true product ranks in the top 10. Sampled Hit@10 is the main metric and was fixed in advance. Full-ranking results are reported because sampling can change the order of the models [7]. Welch’s two-sided *t*-test [18] describes the pairwise comparisons, with three seeds per set and *p*-values that are not corrected for multiple tests.
 
 ::heading1
 Experimental Results
@@ -185,43 +182,33 @@ Experimental Results
 Four Configurations at the Same Number of Meta-paths
 
 ::p1a
-In Table 2, HAN + LMSPS ranks second on sampled Hit@10 at both *M* = 4 and *M* = 6. Both metapath2vec configurations score above HAN + LMSPS on full ranking. Among the sets of each model, M6 has the highest sampled Hit@10 in HAN ({v:v3-han-m6-hit-mean}) and M5 the highest in metapath2vec ({v:v3-mtv-m5-hit-mean}). Each of these two manual sets also has the lowest mean validation BPR of the {v:v3-nsets} sets in its model, so choosing by validation alone would have found it before the test results were known. Comparing at the same set size limits the effect of the two groups holding different numbers of sets with four and six meta-paths. M6 is the only manual set with six, so the manual side is a single set at *M* = 6.
+In Table 2, HAN + LMSPS ranks second on sampled Hit@10 at both *M* = 4 and *M* = 6. Both metapath2vec configurations score above HAN + LMSPS on full ranking. Among the sets of each model, M6 has the highest sampled Hit@10 in HAN ({v:v3-han-m6-hit-mean}) and M5 the highest in metapath2vec ({v:v3-mtv-m5-hit-mean}). Each of these two manual sets also has the lowest mean validation BPR of the {v:v3-nsets} sets in its model, so choosing by validation alone would have found it. At *M* = 6, the manual side is the single set M6.
 
 ::tablecaption jc=both
-**Table 2.** Test Hit@10 at the same number of meta-paths. Each cell is the group mean after averaging the three seeds of each set. Bold marks the best value for each *M*.
+**Table 2.** Test Hit@10 at the same number of meta-paths. Each cell is the group mean after averaging the three seeds of each set. Δ is the relative change against the same model without LMSPS, computed before rounding. Bold marks the best value for each *M*.
 
-::table copy=2 align=clrr groups=5
-**M** | **Method** | **Sampled** | **Full**
-4 | HAN | **{v:v3-han-4-hit-mean-man}** | {v:v3-han-4-fhit-mean-man}
-4 | HAN + LMSPS | {v:v3-han-4-hit-mean-srch} | {v:v3-han-4-fhit-mean-srch}
-4 | metapath2vec | {v:v3-mtv-4-hit-mean-man} | {v:v3-mtv-4-fhit-mean-man}
-4 | metapath2vec + LMSPS | {v:v3-mtv-4-hit-mean-srch} | **{v:v3-mtv-4-fhit-mean-srch}**
-6 | HAN | **{v:v3-han-6-hit-mean-man}** | {v:v3-han-6-fhit-mean-man}
-6 | HAN + LMSPS | {v:v3-han-6-hit-mean-srch} | {v:v3-han-6-fhit-mean-srch}
-6 | metapath2vec | {v:v3-mtv-6-hit-mean-man} | **{v:v3-mtv-6-fhit-mean-man}**
-6 | metapath2vec + LMSPS | {v:v3-mtv-6-hit-mean-srch} | {v:v3-mtv-6-fhit-mean-srch}
+::table copy=2 align=clrrrr widths=432,2120,1040,1190,1040,1090 groups=5
+**M** | **Method** | **Sampled** | **Δ sampled** | **Full** | **Δ full**
+4 | HAN | **{v:v3-han-4-hit-mean-man}** | – | {v:v3-han-4-fhit-mean-man} | –
+4 | HAN + LMSPS | {v:v3-han-4-hit-mean-srch} | {v:v3-han-4-hit-rel}% | {v:v3-han-4-fhit-mean-srch} | {v:v3-han-4-fhit-rel}%
+4 | metapath2vec | {v:v3-mtv-4-hit-mean-man} | – | {v:v3-mtv-4-fhit-mean-man} | –
+4 | metapath2vec + LMSPS | {v:v3-mtv-4-hit-mean-srch} | {v:v3-mtv-4-hit-rel}% | **{v:v3-mtv-4-fhit-mean-srch}** | {v:v3-mtv-4-fhit-rel}%
+6 | HAN | **{v:v3-han-6-hit-mean-man}** | – | {v:v3-han-6-fhit-mean-man} | –
+6 | HAN + LMSPS | {v:v3-han-6-hit-mean-srch} | {v:v3-han-6-hit-rel}% | {v:v3-han-6-fhit-mean-srch} | {v:v3-han-6-fhit-rel}%
+6 | metapath2vec | {v:v3-mtv-6-hit-mean-man} | – | **{v:v3-mtv-6-fhit-mean-man}** | –
+6 | metapath2vec + LMSPS | {v:v3-mtv-6-hit-mean-srch} | {v:v3-mtv-6-hit-rel}% | {v:v3-mtv-6-fhit-mean-srch} | {v:v3-mtv-6-fhit-rel}%
 
 ::heading2
 Effect of LMSPS within Each Model
 
 ::p1a
-Table 3 shows that HAN + LMSPS is {v:v3-han-4-hit-relabs}% lower than HAN on sampled Hit@10 with four meta-paths and {v:v3-han-6-hit-relabs}% lower with six. All {v:v3-han-same-hit-pairs} same-size pairs of sets favour HAN, {v:v3-han-same-hit-sig-man} of them at *p* < 0.05 in an uncorrected test. On full ranking, the changes are {v:v3-han-4-fhit-rel}% with four meta-paths and {v:v3-han-6-fhit-rel}% with six. Only {v:v3-han-4-fhit-sig-srch} of the {v:v3-han-4-fhit-pairs} pairs with four meta-paths reach *p* < 0.05 and both favour HAN + LMSPS. No pair with six does. With metapath2vec, adding LMSPS gives the largest gain of the table on full ranking at *M* = 4 but a drop at *M* = 6. The searched set is higher at *p* < 0.05 in {v:v3-mtv-4-fhit-sig-srch} of the {v:v3-mtv-4-fhit-pairs} pairs with four meta-paths, while M6 is higher at *p* < 0.05 in all {v:v3-mtv-6-fhit-sig-man} pairs with six. On the sampled protocol, metapath2vec + LMSPS is lower at both sizes.
+HAN + LMSPS is {v:v3-han-4-hit-relabs}% lower than HAN on sampled Hit@10 with four meta-paths and {v:v3-han-6-hit-relabs}% lower with six (Table 2). All {v:v3-han-same-hit-pairs} same-size pairs of sets favour HAN, {v:v3-han-same-hit-sig-man} of them at *p* < 0.05 in an uncorrected test. On full ranking, the changes are {v:v3-han-4-fhit-rel}% with four meta-paths and {v:v3-han-6-fhit-rel}% with six. Only {v:v3-han-4-fhit-sig-srch} of the {v:v3-han-4-fhit-pairs} pairs with four meta-paths reach *p* < 0.05 and both favour HAN + LMSPS. No pair with six does. With metapath2vec, adding LMSPS lowers sampled Hit@10 at both sizes. On full ranking, it gives the largest gain of the table at *M* = 4 but a drop at *M* = 6. At *p* < 0.05, the searched set is higher in {v:v3-mtv-4-fhit-sig-srch} of the {v:v3-mtv-4-fhit-pairs} pairs with four meta-paths and M6 is higher in all {v:v3-mtv-6-fhit-sig-man} pairs with six.
+
+::Normal
+Table 3 gives the results of each set. At *M* = 4, set c has the highest sampled Hit@10 of the three searched sets in HAN ({v:v3-han-f4c-hit-mean}). On full ranking, c and a2 score above each of M5, M7 and M8, while a1 scores below all three. The group means in Table 2 hide such differences. At *M* = 6, all three searched sets reach {v:v3-han-f6a1-hit-mean} on sampled Hit@10.
 
 ::tablecaption jc=both
-**Table 3.** Relative change in Hit@10 against the corresponding model at the same number of meta-paths
-
-::table copy=3 align=lcrr groups=3
-**Method** | **M** | **Δ sampled** | **Δ full**
-HAN + LMSPS | 4 | {v:v3-han-4-hit-rel}% | {v:v3-han-4-fhit-rel}%
-HAN + LMSPS | 6 | {v:v3-han-6-hit-rel}% | {v:v3-han-6-fhit-rel}%
-metapath2vec + LMSPS | 4 | {v:v3-mtv-4-hit-rel}% | {v:v3-mtv-4-fhit-rel}%
-metapath2vec + LMSPS | 6 | {v:v3-mtv-6-hit-rel}% | {v:v3-mtv-6-fhit-rel}%
-
-::p1a before=12
-Table 4 reports the mean and standard deviation over three seeds for each set. At *M* = 4, set c reaches a sampled Hit@10 of {v:v3-han-f4c-hit-mean} in HAN, the highest of the three searched sets. On full ranking, c and a2 score above each of M5, M7 and M8, while a1 scores below all three. At *M* = 6, all three searched sets reach {v:v3-han-f6a1-hit-mean} at the printed precision of the sampled metric. The per-set results show that the changes in Table 3 are group means and that sets of the same size can differ in their results.
-
-::tablecaption jc=both
-**Table 4.** Hit@10 of each meta-path set, mean ± standard deviation over three seeds. Rows are ordered by HAN sampled. m2v is metapath2vec.
+**Table 3.** Hit@10 of each meta-path set, mean ± standard deviation over three seeds. Rows are ordered by HAN sampled. m2v is metapath2vec.
 
 ::table copy=4 align=lcrrrr
 **Set** | **M** | **HAN sampled** | **HAN full** | **m2v sampled** | **m2v full**
@@ -242,27 +229,13 @@ a1–4 | 4 | {v:v3-han-f4a1-hit-mean}±{v:v3-han-f4a1-hit-sd} | {v:v3-han-f4a1-f
 Cost and Meta-path Coverage
 
 ::p1a
-All {v:search-runs-total} search runs took about {v:search-total-h} GPU hours on one consumer GPU. The median run took {v:search-run-min-4} minutes with *M* = 4 and {v:search-run-min-6} minutes with *M* = 6. Once a set is given, training one HAN configuration takes a median of {v:v3-han-run-min} GPU minutes. The {v:v3-runs-total} runs of the recommendation models took about {v:v3-models-hours} GPU hours in all. The manual sets needed design time and a few coverage checks on the CPU. The search chose its sets without domain knowledge. In HAN, they trail the manual sets of their size on the main metric by {v:v3-han-4-hit-relabs}% with four meta-paths and {v:v3-han-6-hit-relabs}% with six. On full ranking they are {v:v3-han-4-fhit-relabs}% ahead with four meta-paths and {v:v3-han-6-fhit-relabs}% behind with six. Manual design needs no GPU time, so it remains the cheaper choice whenever an expert can design the sets in less time than the search takes.
+All {v:search-runs-total} search runs took about {v:search-total-h} GPU hours on one consumer GPU. The median run took {v:search-run-min-4} minutes with *M* = 4 and {v:search-run-min-6} minutes with *M* = 6. Once a set is given, training HAN takes a median of {v:v3-han-run-min} GPU minutes. The manual sets needed design time and a few coverage checks on the CPU, while the search chose its sets without domain knowledge. Manual design needs no GPU time, so it remains the cheaper choice whenever an expert can design the sets in less time than the search takes.
 
 ::Normal
-Every set that LMSPS selects holds at least one low-coverage category meta-path. We use this name for the six candidates that take a single step between categories (C–C), such as PCCP. They leave {v:empty-isolated-min-pct}–{v:empty-isolated-max-pct}% of the products without a neighbour other than themselves in the corresponding HAN graph. For example, PCCP gives a neighbour to {v:pccp-reach-dvd-pct}% of the DVDs but only to {v:pccp-reach-book-pct}% of the books and {v:pccp-reach-music-pct}% of the music products. Over three seeds, the semantic attention of HAN gives a weight below {v:weight-drop} to {v:v3-kind-empty-dropped-all} of the {v:v3-kind-empty-uses-all} uses of these meta-paths. With *M* = 6 and seed 1, the searched sets trail M6 on sampled Hit@10 by {v:v3-bg-6-gapabs-no} on the products without a PCCP neighbour, against {v:v3-bg-6-gapabs-reach} on the products with one.
+Every set that LMSPS selects holds at least one low-coverage category meta-path. We use this name for the six candidates that take one step between categories (C–C), such as PCCP. They leave {v:empty-isolated-min-pct}–{v:empty-isolated-max-pct}% of the products without a neighbour other than themselves in their HAN graph. For example, PCCP gives a neighbour to {v:pccp-reach-dvd-pct}% of the DVDs but only to {v:pccp-reach-book-pct}% of the books and {v:pccp-reach-music-pct}% of the music products. Over three seeds, the semantic attention of HAN gives a weight below {v:weight-drop} to {v:v3-kind-empty-dropped-all} of the {v:v3-kind-empty-uses-all} uses of these meta-paths. With *M* = 6 and seed 1, the searched sets trail M6 on sampled Hit@10 by {v:v3-bg-6-gapabs-no} on the products without a PCCP neighbour, against {v:v3-bg-6-gapabs-reach} on the others.
 
 ::Normal
-In an additional check at seed 1, replacing PPCCPP in a1 with PCP raised sampled Hit@10 from {v:chk-a1-4-hit} to {v:chk-f4-hit} with *M* = 4 and from {v:chk-a1-6-hit} to {v:chk-f6-hit} with *M* = 6. These two modified sets were built after the main results were known. This check suggests a role for category coverage, which needs to be confirmed over more seeds.
-
-::tablecaption
-**Table 5.** Additional check at seed 1: PCP replaces PPCCPP in set a1.
-
-::table copy=5 align=crrr
-**M** | **Hit@10 a1** | **Hit@10 after replacement** | **Gap on products without neighbours^{1}**
-4 | {v:chk-a1-4-hit} | {v:chk-f4-hit} | {v:chk-a1-4-gap-no} → {v:chk-f4-gap-no}
-6 | {v:chk-a1-6-hit} | {v:chk-f6-hit} | {v:chk-a1-6-gap-no} → {v:chk-f6-gap-no}
-
-::p1a size=9 before=3
-^{1} Difference in sampled Hit@10 from the manual set of the same size (M5 or M6) on the products without a PCCP neighbour, before and after the replacement.
-
-::p1a before=12
-Replacing PPCCPP with PCP raises Hit@10 by {v:chk-f4-gain} with four meta-paths and {v:chk-f6-gain} with six. On the products that PCCP cannot link to another product, the replacement narrows the gap to the manual set at both sizes. The result suggests checking the coverage of each product group when the output of LMSPS is analysed, because a meta-path can cover DVDs well but very few books and music products.
+In an additional check at seed 1, replacing PPCCPP in a1 with PCP raised sampled Hit@10 from {v:chk-a1-4-hit} to {v:chk-f4-hit} with *M* = 4 and from {v:chk-a1-6-hit} to {v:chk-f6-hit} with *M* = 6. On the products without a PCCP neighbour, the gap to M5 fell from {v:chk-a1-4-gap-no} to {v:chk-f4-gap-no} and the gap to M6 from {v:chk-a1-6-gap-no} to {v:chk-f6-gap-no}. The two modified sets were built after the main results were known, so this needs to be confirmed over more seeds. The check suggests looking at the coverage of each product group when the output of LMSPS is analysed.
 
 ::Normal
 Over the {v:v3-nsets} meta-path sets, the Spearman rank correlation between sampled and full-ranking Hit@10 is {v:v3-han-sf-rho} for HAN and {v:v3-mtv-sf-rho} for metapath2vec. For metapath2vec, the number of low-coverage category meta-paths has a correlation of {v:v3-mtv-empty-hit-rho} with sampled Hit@10, while the corresponding coefficient on full ranking is {v:v3-mtv-empty-fhit-rho}. In a seed-1 analysis of {v:bg-users} test users, the number of distinct products in the top-10 lists has a correlation of {v:v3-mtv-distinct-fhit-rho} with the full-ranking Hit@10 of metapath2vec. These are correlations over a limited group of sets. They help to describe why the results of the sampled protocol need to be read together with the full-ranking results, especially when the encoding model changes.
@@ -271,19 +244,19 @@ Over the {v:v3-nsets} meta-path sets, the Spearman rank correlation between samp
 Conclusion
 
 ::p1a
-We proposed HAN + LMSPS, a two-stage pipeline that brings automatic meta-path selection into product recommendation. In the search stage, LMSPS is adapted to user–product link prediction. The graph features are built so that they never contain the edge being scored, and the results of many search runs are combined into three meta-path sets for each set size. In the recommendation stage, HAN uses a selected set to learn product representations and ranks the products for each user. The variant metapath2vec + LMSPS examines the same sets in a model that learns representations from random walks.
+We proposed HAN + LMSPS, a two-stage pipeline that brings automatic meta-path selection into product recommendation. LMSPS is adapted to user–product link prediction, many search runs are combined into meta-path sets, and HAN ranks the products with a selected set. The variant metapath2vec + LMSPS examines the same sets in a model that learns from random walks.
 
 ::Normal
-On Amazon-Meta, the sampled Hit@10 of HAN + LMSPS is {v:v3-han-4-hit-relabs}% below that of HAN with four meta-paths and {v:v3-han-6-hit-relabs}% below with six. On full ranking, it is {v:v3-han-4-fhit-relabs}% above with four and {v:v3-han-6-fhit-relabs}% below with six. With metapath2vec, the same sets fall further behind on sampled Hit@10. On full ranking they are {v:v3-mtv-4-fhit-relabs}% ahead with four meta-paths and {v:v3-mtv-6-fhit-relabs}% behind with six. The outcome of automatic selection therefore also depends on how a model uses the meta-paths. The {v:search-runs-total} search runs take about {v:search-total-h} GPU hours on one consumer GPU and need no domain knowledge. At this cost, the searched sets come on average within about {vt:v3-han-6-hit-relabs}% of the manual ones in HAN on the main metric but do not surpass them. Manual design remains the better choice when an expert can design the sets in less time than the search takes. In every case, the quality of the selected sets should be judged together with the computing cost and the coverage of their meta-paths.
+On Amazon-Meta, the sampled Hit@10 of HAN + LMSPS is {v:v3-han-4-hit-relabs}% below that of HAN with four meta-paths and {v:v3-han-6-hit-relabs}% below with six. On full ranking, it is {v:v3-han-4-fhit-relabs}% above with four and {v:v3-han-6-fhit-relabs}% below with six. With metapath2vec, the same sets fall further behind on sampled Hit@10. On full ranking they lead with four meta-paths and trail with six. The outcome therefore also depends on how a model uses the meta-paths. The {v:search-runs-total} search runs take about {v:search-total-h} GPU hours on one consumer GPU and need no domain knowledge. At this cost, the searched sets come on average within about {vt:v3-han-6-hit-relabs}% of the manual ones in HAN on the main metric but do not surpass them. Manual design remains the better choice when an expert can design the sets in less time than the search.
 
 ::Normal
-The study is limited in its data and design. It uses one dataset, one random split that ignores the review dates and two set sizes in the main comparison. The search space holds only meta-paths that start and end at a product. The manual sets were designed from general principles rather than by a domain expert, so an expert might choose other sets. The sets and the main metric were fixed in advance, but the comparison was narrowed to the {v:v3-nsets} sets of Table 1 after the seed-1 results were known. All manual sets with four or six meta-paths were kept. The comparison covers manual and LMSPS-selected sets only. It does not show that the search beats simpler choices such as drawing sets at random.
+The study uses one dataset, one random split that ignores the review dates and two set sizes in the main comparison. The search space holds only meta-paths that start and end at a product. The manual sets were designed from general principles rather than by a domain expert, so an expert might choose other sets. The sets and the main metric were fixed in advance, but the comparison was narrowed to the {v:v3-nsets} sets of Table 1 after the seed-1 results were known. All manual sets with four or six meta-paths were kept. The study does not show that the search beats simpler choices such as random sets.
 
 ::Normal
-Other limits come from the models. The search network averages features along each meta-path, while HAN gives attention weights to the neighbours left after pruning. In metapath2vec, every meta-path of a set gets the same walk budget and no semantic attention adjusts how much each path contributes. These differences may explain why the sets that LMSPS ranks highest are not always the best ones for the recommendation model. Each model uses one configuration for all sets, and this configuration was not tuned for accuracy. In an exploratory check at seed 1, the semantic weights of HAN were held equal for {v:wu5-warmup} epochs instead of {v:han-set-beta-warmup}. HAN then scored lower on average and the sets came out in a different order, with all three searched sets of six meta-paths above M6 on sampled Hit@10. This observation needs to be confirmed over more seeds. Some HAN runs had also not fully converged. Their validation BPR still fell by up to {v:v3-han-gain-max} over the last ten epochs and by at most {v:v3-searched-gain-max} for the searched sets.
+The search network averages features along each meta-path, while HAN weighs the neighbours with attention and metapath2vec gives every meta-path of a set the same walk budget. This may explain why the sets that LMSPS ranks highest are not always the best ones for the recommendation model. Each model uses one configuration, which was not tuned for accuracy. In an exploratory check at seed 1, the semantic weights of HAN were held equal for {v:wu5-warmup} epochs instead of {v:han-set-beta-warmup}. HAN then scored lower on average and the sets came out in a different order, with all three searched sets of six meta-paths above M6 on sampled Hit@10. Some HAN runs had also not fully converged. Their validation BPR still fell by up to {v:v3-han-gain-max} over the last ten epochs.
 
 ::Normal
-The adapted pipeline and the same-size protocol are a baseline for future search methods. A first step is to add the coverage of each product group to the search objective, so that the search avoids category meta-paths that give neighbours to only a small share of the products. A second step is to take a short list of the sets that LMSPS finds and re-rank it by the validation score of HAN itself. This judges the sets by the recommender, as Ning et al. [14] do. It would show how well the search objective agrees with recommendation quality and what the extra step costs. Finally, the pipeline should be evaluated on graphs with richer schemas and with user-side meta-paths among the candidates. Splitting the interactions by time would test whether it can recommend the products that users interact with later.
+The adapted pipeline and the same-size protocol are a baseline for future search methods. A first step is to add the coverage of each product group to the search objective, so that the search avoids category meta-paths that give neighbours to only a small share of the products. A second step is to re-rank a short list of the LMSPS sets by the validation score of HAN itself. This judges the sets by the recommender, as Ning et al. [14] do. Finally, graphs with richer schemas, user-side meta-paths and a split by time would test how far the results carry over.
 
 ::acknowlegments
 **Acknowledgments.** The author thanks Dr. Ngo Duong Ha and Dr. Pham Nguyen Huy Phuong for supervising the master’s thesis on which this paper is based.

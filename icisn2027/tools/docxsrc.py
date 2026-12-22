@@ -28,6 +28,8 @@ up to the next "::" line, are joined with single spaces. Keys:
                figure paragraph at CM centimetres wide; the block's text is the alternative text
     align=ABC  table: one letter per column (l, c, r). The table then gets Springer's three rules
                instead of a line under every row, and is centred
+    widths=N,N table: new column widths in twentieths of a point. The table then takes the number
+               of rows and columns of the source instead of the template's
     groups=N,N table with align: rows (1 = first row under the header) that start a new group and
                get a little space above
 

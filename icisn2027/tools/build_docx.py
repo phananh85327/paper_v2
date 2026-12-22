@@ -154,6 +154,29 @@ def insert_figure(doc, paragraph, stem, width_cm, alt):
     return p
 
 
+def resize_table(tbl, n_rows, widths):
+    """Give the template's table n_rows rows and one column per width (in twentieths of a point).
+    Every new cell is formatted like the first cell of its row."""
+    rows = tbl.findall('w:tr', NS)
+    for _ in range(n_rows - len(rows)):
+        rows[1].addnext(copy.deepcopy(rows[1]))
+    for tr in rows[1:1 + max(0, len(rows) - n_rows)]:
+        tbl.remove(tr)
+    for tr in tbl.findall('w:tr', NS):
+        cells = tr.findall('w:tc', NS)
+        for w in widths:
+            tc = copy.deepcopy(cells[0])
+            tc.find('w:tcPr/w:tcW', NS).set(q('w'), str(w))
+            tr.append(tc)
+        for tc in cells:
+            tr.remove(tc)
+    grid = tbl.find('w:tblGrid', NS)
+    for col in list(grid):
+        grid.remove(col)
+    for w in widths:
+        etree.SubElement(grid, q('gridCol')).set(q('w'), str(w))
+
+
 def format_table(tbl, align, groups):
     """Springer's table layout: three black rules (1.5 pt, 0.75 pt under the header, 1.5 pt), the
     table centred and never split over two pages, columns aligned as given, no hyphens in cells."""
@@ -193,8 +216,11 @@ def format_table(tbl, align, groups):
                         after=40 if i == 0 or last else 10)
                 set_ppr(ppr, 'jc', val={'l': 'left', 'c': 'center', 'r': 'right'}[a])
                 set_ppr(ppr, 'suppressAutoHyphens')
+                keep = ppr.find('w:keepNext', NS)
                 if not last:
                     set_ppr(ppr, 'keepNext')
+                elif keep is not None:
+                    ppr.remove(keep)
 
 
 def drop_unused_images(doc):
@@ -255,6 +281,9 @@ def main():
         try:
             if kind == 'figure':
                 model = figures[int(attrs.get('copy', 1)) - 1]
+                if 'before' in attrs:
+                    model = copy.deepcopy(model)
+                    set_ppr(model.find('w:pPr', NS), 'spacing', before=round(float(attrs['before']) * 20))
                 if 'image' in attrs:
                     alt = ''.join(run[0] for run in parse_inline(' '.join(b['lines']), numbers))
                     append(insert_figure(doc, model, os.path.join(ROOT, attrs['image']), float(attrs['width']), alt))
@@ -266,6 +295,8 @@ def main():
                 continue
             if kind == 'table':
                 tbl = copy.deepcopy(tables[int(attrs['copy']) - 1])
+                if 'widths' in attrs:
+                    resize_table(tbl, len(b['lines']), [int(w) for w in attrs['widths'].split(',')])
                 if b['lines']:
                     rows = tbl.findall('w:tr', NS)
                     if len(rows) != len(b['lines']):
