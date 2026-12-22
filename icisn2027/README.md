@@ -1,0 +1,53 @@
+# ICISN 2027 paper (Springer LNNS)
+
+The English paper for ICISN 2027 (7th International Conference on Intelligent Systems and
+Networks, Hải Phòng, 20–21 March 2027; proceedings in Springer's Lecture Notes in Networks and
+Systems). It is built as a Word file on the teacher's version, so it keeps that file's Springer
+proceedings layout: A4 with a 12.2 × 19.3 cm text area, Times New Roman, the LNCS styles, the
+equations and the table formatting.
+
+| Path | What it is |
+|---|---|
+| `template/teacher_vi.docx` | The teacher's Vietnamese version, unchanged. Every build starts from it. |
+| `src/paper_vi.txt` | The teacher's text as a block source, written from the template by `docx_to_source.py`. |
+| `src/paper_en.txt` | The English paper. It starts as the Vietnamese text; each phase replaces blocks with English. |
+| `tools/` | The build and the checks (below); `compare_docx.py` checks two Word files element by element. |
+| `build/` | Generated `.docx` and `.pdf` files (not committed). |
+
+## Commands (run from the repository root)
+
+    python icisn2027/tools/build_docx.py icisn2027/src/paper_en.txt icisn2027/build/paper_en.docx \
+        --numbers numbers.tex numbers_check.tex numbers_v3.tex
+    python icisn2027/tools/to_pdf.py icisn2027/build/paper_en.docx
+    python icisn2027/tools/check_numbers.py icisn2027/src/paper_en.txt \
+        --numbers numbers.tex numbers_check.tex numbers_v3.tex
+    python icisn2027/tools/progress.py icisn2027/src/paper_en.txt
+
+`build_docx.py` replaces the template's body block by block. `to_pdf.py` exports the result with
+LibreOffice to check pages and layout. `check_numbers.py` checks that every number placeholder
+exists and lists every number typed into the text with the values it matches.
+`progress.py` lists the blocks still in Vietnamese. `docx_to_source.py` writes a Word file as a
+block source, for a new version from the teacher.
+
+Needs Python with `python-docx` and `lxml`, and LibreOffice for the PDF.
+
+## Source format
+
+Each block starts with `::<style>`, the Word style of the template (`papertitle`, `author`,
+`address`, `abstract`, `keywords`, `heading1`, `heading2`, `p1a`, `Normal`, `figurecaption`,
+`tablecaption`, `referenceitem`), and its text follows on the next lines. Figures, equations and
+tables are `::figure copy=N`, `::equation copy=N` and `::table copy=N`, followed by one line per
+table row with cells separated by ` | `. Inline: `**bold**`, `*italic*`, `^{sup}`, `_{sub}`.
+`tools/docxsrc.py` describes every option.
+
+Numbers are never typed into the English text: `{v:key}` prints the value of `key` from the
+numbers files (`numbers.tex`, `numbers_check.tex`, `numbers_v3.tex`, the ones paper_v2 uses) and
+`{vt:key}` prints it without trailing zeros.
+
+## Rules for this build
+
+- The teacher's structure and framing stay; the English wording follows paper_v2 wherever a
+  passage matches, and every number comes from the numbers files.
+- Nothing is cut for length until the full English text exists; trimming comes last.
+- `build_docx.py` on `src/paper_vi.txt` reproduces the teacher's file exactly (checked element by
+  element and page by page), so any change in the English build comes from the text alone.

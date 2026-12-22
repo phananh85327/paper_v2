@@ -1,0 +1,169 @@
+"""Shared pieces of the ICISN 2027 build: the block source format, inline markup, and the
+numbers files.
+
+Source format (one file per language, e.g. src/paper_en.txt):
+
+    %% a comment line (ignored)
+    ::papertitle
+    Integrating LMSPS ...
+    ::p1a ppr=8
+    First paragraph after a heading ...
+    ::table copy=2
+    Header | Header | Header
+    cell | cell | cell
+    ::figure copy=1
+    ::equation copy=2
+
+A block starts with a line "::<style> [key=value ...]". <style> is the Word style id of the
+template (papertitle, author, address, abstract, keywords, heading1, heading2, p1a, Normal,
+figurecaption, tablecaption, equation, referenceitem). The text lines that follow, up to the
+next "::" line, are joined with single spaces. Keys:
+    ppr=N      copy the paragraph properties of the template's body element N (alignment,
+               keep-with-next, indents) instead of using the style alone
+    size=PT    set every run of the paragraph to PT points (e.g. the 9 pt note under a table)
+    copy=N     figure / equation / table: copy the template's N-th one (1-based)
+    image=P width=CM   figure: insert the image file P at CM centimetres wide instead
+
+Inline markup inside text and table cells:
+    **bold**  *italic*  ***bold italic***  ^{superscript}  _{subscript}  \\t (tab)
+    {v:key}   a number from the numbers files, as written there
+    {vt:key}  the same without trailing zeros after the decimal point (3.0 -> 3)
+    \\*  \\^  \\_  \\{  \\}  \\|  \\\\   literal characters
+Table rows are cells separated by " | "; one row per line, one cell per template cell.
+"""
+
+import re
+
+SETVAL = re.compile(r'\\setval\{([^}]*)\}\{((?:[^{}]|\{[^{}]*\})*)\}')
+
+
+def load_numbers(paths):
+    """key -> value as printed, from \\setval lines (later files win)."""
+    vals = {}
+    for path in paths:
+        with open(path, encoding='utf-8') as fh:
+            for key, raw in SETVAL.findall(fh.read()):
+                v = re.sub(r'\\ensuremath\{|\\detokenize\{|\$|\\,', '', raw)
+                v = v.replace('}', '').replace('{', '').strip()
+                vals[key] = v
+    return vals
+
+
+def trim(value):
+    """'3.0' -> '3', '0.010' -> '0.01'; works with either decimal mark."""
+    m = re.fullmatch(r'(-?[\d.,]*?)([.,])(\d+)', value)
+    if not m:
+        return value
+    head, mark, frac = m.groups()
+    frac = frac.rstrip('0')
+    return head + (mark + frac if frac else '')
+
+
+def parse_source(text):
+    """List of blocks: dict(kind, attrs, lines, line_no)."""
+    blocks, cur = [], None
+    for no, line in enumerate(text.split('\n'), 1):
+        if line.startswith('%%'):
+            continue
+        if line.startswith('::'):
+            head = line[2:].split()
+            if not head:
+                raise ValueError(f'line {no}: empty block header')
+            attrs = {}
+            for tok in head[1:]:
+                if '=' not in tok:
+                    raise ValueError(f'line {no}: attribute without "=": {tok}')
+                k, v = tok.split('=', 1)
+                attrs[k] = v
+            cur = {'kind': head[0], 'attrs': attrs, 'lines': [], 'line_no': no}
+            blocks.append(cur)
+            continue
+        if cur is None:
+            if line.strip():
+                raise ValueError(f'line {no}: text before the first block')
+            continue
+        if line.strip():
+            cur['lines'].append(line.strip())
+    return blocks
+
+
+def parse_inline(text, numbers=None):
+    """Runs as (text, bold, italic, vert) with vert in (None, 'superscript', 'subscript');
+    a run text '\\t' is a tab."""
+    runs, bold, italic, vert = [], False, False, None
+    stack = []
+    buf = []
+
+    def flush():
+        if buf:
+            runs.append((''.join(buf), bold, italic, vert))
+            buf.clear()
+
+    i = 0
+    while i < len(text):
+        if text.startswith('\\t', i):
+            flush()
+            runs.append(('\t', bold, italic, vert))
+            i += 2
+            continue
+        c = text[i]
+        if c == '\\' and i + 1 < len(text):
+            buf.append(text[i + 1])
+            i += 2
+            continue
+        if text.startswith('***', i):
+            flush(); bold = not bold; italic = not italic; i += 3; continue
+        if text.startswith('**', i):
+            flush(); bold = not bold; i += 2; continue
+        if c == '*':
+            flush(); italic = not italic; i += 1; continue
+        if text.startswith('^{', i) or text.startswith('_{', i):
+            flush(); stack.append(vert)
+            vert = 'superscript' if c == '^' else 'subscript'
+            i += 2
+            continue
+        m = re.match(r'\{(v|vt):([A-Za-z0-9-]+)\}', text[i:])
+        if m:
+            if numbers is None:
+                buf.append(m.group(0))
+            else:
+                key = m.group(2)
+                if key not in numbers:
+                    raise KeyError(f'no number named {key!r}')
+                v = numbers[key]
+                buf.append(trim(v) if m.group(1) == 'vt' else v)
+            i += m.end()
+            continue
+        if c == '}' and stack:
+            flush(); vert = stack.pop(); i += 1; continue
+        buf.append(c)
+        i += 1
+    flush()
+    if bold or italic or stack:
+        raise ValueError(f'unclosed markup in: {text[:80]}')
+    return runs
+
+
+def escape(text):
+    out = []
+    for c in text:
+        if c in '\\*^_{}|':
+            out.append('\\' + c)
+        elif c == '\t':
+            out.append('\\t')
+        else:
+            out.append(c)
+    return ''.join(out)
+
+
+def split_cells(line):
+    """Cells of a table row, split on unescaped ' | '."""
+    cells, buf, i = [], [], 0
+    while i < len(line):
+        if line[i] == '\\' and i + 1 < len(line):
+            buf.append(line[i:i + 2]); i += 2; continue
+        if line.startswith(' | ', i):
+            cells.append(''.join(buf)); buf = []; i += 3; continue
+        buf.append(line[i]); i += 1
+    cells.append(''.join(buf))
+    return cells

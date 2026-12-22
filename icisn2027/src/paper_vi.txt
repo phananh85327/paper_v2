@@ -1,0 +1,325 @@
+%% Source written by docx_to_source.py from teacher_vi.docx.
+%% Blocks follow the template body in order; see tools/docxsrc.py for the format.
+
+::papertitle
+Tích hợp lựa chọn meta-path tự động bằng LMSPS vào mạng chú ý đồ thị không đồng nhất cho gợi ý sản phẩm
+
+::author
+Phan Hoàng Tuấn Anh\*
+
+::address
+Khoa Công nghệ Thông tin, Trường Đại học Công Thương Thành phố Hồ Chí Minh (HUIT), Thành phố Hồ Chí Minh, Việt Nam
+
+::address
+phananh85327@gmail.com (\*Tác giả liên hệ)
+
+::abstract
+**Tóm tắt. **Trong hệ gợi ý dựa trên đồ thị không đồng nhất, meta-path biểu diễn các quan hệ giữa sản phẩm thông qua hành vi mua kèm, danh mục hoặc đánh giá của người dùng. Bài báo đề xuất HAN + LMSPS, quy trình hai giai đoạn điều chỉnh phương pháp tìm kiếm LMSPS cho dự đoán liên kết người dùng–sản phẩm và đưa các meta-path tìm được vào mạng chú ý đồ thị không đồng nhất HAN. Trên đồ thị Amazon-Meta đã làm sạch, quy trình tìm kiếm xét 36 ứng viên và tổng hợp 30 lần chạy cho mỗi kích thước tập. Thực nghiệm đối chiếu HAN + LMSPS với HAN ở cùng số meta-path và khảo sát thêm cách tích hợp với metapath2vec. So với HAN, HAN + LMSPS giảm Hit@10 lấy mẫu 2,6% và 3,0% tương ứng với 4 và 6 meta-path. Khi xếp hạng toàn bộ, mức thay đổi tương ứng là +2,7% và −0,5%. Tổng chi phí của 60 lần tìm kiếm khoảng 20 giờ GPU. Phân tích các tập được chọn cho thấy độ bao phủ của meta-path danh mục, cơ chế mã hóa của mô hình và giao thức xếp hạng đều có liên quan đến kết quả.
+
+::keywords
+**Từ khóa. **Gợi ý sản phẩm · Đồ thị không đồng nhất · Lựa chọn meta-path · HAN · LMSPS · Dự đoán liên kết
+
+::heading1
+Giới thiệu
+
+::p1a
+Trong hệ thống gợi ý sản phẩm, lịch sử tương tác cho biết người dùng đã đánh giá những mặt hàng nào, còn danh mục và quan hệ mua kèm cung cấp thêm thông tin về mối liên hệ giữa các sản phẩm. Hai sản phẩm có thể liên quan vì được cùng một người dùng đánh giá, thuộc cùng danh mục hoặc thường được mua cùng nhau. Đồ thị không đồng nhất biểu diễn các nguồn thông tin này bằng nhiều kiểu nút và kiểu cạnh. Trên đồ thị đó, *meta-path* là một chuỗi kiểu nút và kiểu quan hệ mô tả cách hai nút được kết nối. Chẳng hạn, PUP (sản phẩm–người dùng–sản phẩm) biểu diễn quan hệ đồng đánh giá, còn PCP (sản phẩm–danh mục–sản phẩm) biểu diễn quan hệ cùng danh mục.
+
+::p1a
+Mạng chú ý đồ thị không đồng nhất HAN [17] tổng hợp thông tin từ các láng giềng theo từng meta-path, sau đó học trọng số chú ý để kết hợp các biểu diễn tương ứng. Các meta-path đầu vào quyết định những sản phẩm nào có thể trao đổi thông tin trong quá trình học. Một đường đi qua danh mục có thể tạo đủ láng giềng cho sản phẩm thuộc nhóm này nhưng rất ít láng giềng cho sản phẩm thuộc nhóm khác. Vì vậy, việc lựa chọn tập meta-path cần xét đồng thời ý nghĩa của quan hệ, độ bao phủ sản phẩm và cách mô hình khai thác các láng giềng thu được. Khi số kiểu quan hệ và độ dài đường đi tăng, việc xem xét từng tập ứng viên bằng kiến thức về lược đồ trở nên khó mở rộng.
+
+::p1a
+LMSPS [9] cung cấp cơ chế tìm kiếm lũy tiến, cho phép thu hẹp dần tập ứng viên trong quá trình học. Phương pháp ban đầu được xây dựng cho bài toán phân loại nút. Khi áp dụng vào gợi ý sản phẩm, mục tiêu tìm kiếm cần phản ánh khả năng xếp hạng sản phẩm theo từng người dùng. Việc xây dựng đặc trưng cũng cần loại trừ khả năng đường đi trên đồ thị làm lộ chính tương tác đang được dự đoán. Ngoài ra, điểm xác thực của mạng tìm kiếm và chất lượng gợi ý sau khi tích hợp vào HAN có thể khác nhau, do mạng tìm kiếm và HAN tổng hợp thông tin lân cận theo những cơ chế khác nhau. Điều này đặt ra câu hỏi nghiên cứu: **ở cùng số lượng meta-path, các tập do LMSPS lựa chọn ảnh hưởng thế nào đến chất lượng gợi ý của HAN và chi phí tìm kiếm là bao nhiêu?**
+
+::p1a
+Bài báo đề xuất **HAN + LMSPS**, một quy trình gồm hai giai đoạn. Trước hết, LMSPS được điều chỉnh cho dự đoán liên kết người dùng–sản phẩm, sử dụng hàm mất mát xếp hạng và tổng hợp kết quả qua nhiều lần tìm kiếm. Sau đó, HAN sử dụng các meta-path đã chọn để học biểu diễn sản phẩm và xếp hạng. Nghiên cứu cũng triển khai **metapath2vec + LMSPS** để khảo sát kết quả khi cùng một tập meta-path được sử dụng cho mô hình học biểu diễn bằng bước đi ngẫu nhiên.
+
+::heading1
+Công trình liên quan
+
+::p1a
+Các nghiên cứu về gợi ý trên đồ thị không đồng nhất khai thác nhiều kiểu quan hệ để biểu diễn sự liên quan giữa người dùng và sản phẩm. MCRec [4] sử dụng cơ chế đồng chú ý để khai thác ngữ cảnh do meta-path cung cấp khi ước lượng mức độ phù hợp của một cặp người dùng–sản phẩm. HGRec, FHRec và AMERec [13, 16, 19] cũng kết hợp tín hiệu từ nhiều chuỗi quan hệ trong đồ thị không đồng nhất. Các công trình này cho thấy meta-path có thể đưa những tín hiệu như đồng đánh giá hoặc cùng danh mục vào quá trình học biểu diễn phục vụ gợi ý.
+
+::p1a
+HAN [17] khai thác một tập meta-path thông qua hai cấp chú ý. Chú ý cấp nút xác định mức đóng góp của các láng giềng trong đồ thị tương ứng với từng meta-path. Chú ý cấp ngữ nghĩa kết hợp các biểu diễn thu được từ những meta-path khác nhau. Metapath2vec [2] sử dụng meta-path để quy định thứ tự kiểu nút trong các bước đi ngẫu nhiên, sau đó học biểu diễn nút từ các chuỗi sinh ra bằng mô hình skip-gram. Do hai mô hình sử dụng meta-path theo những cách khác nhau, cùng một tập meta-path có thể cho kết quả gợi ý khác nhau. Đây là cơ sở để nghiên cứu đánh giá các tập do LMSPS chọn trên cả HAN và metapath2vec.
+
+::p1a
+Việc phát hiện meta-path tự động đã được tiếp cận theo nhiều hướng. Các phương pháp truy vấn tìm những meta-path phù hợp giữa các nút đầu cuối cho trước [20]. Các hướng khác dùng thuật toán tiến hóa để tìm kiếm cấu trúc meta [3], học tăng cường để xây dựng tập meta-path [14] hoặc tìm kiếm khả vi để dùng chung tham số giữa các ứng viên [1, 10]. LMSPS [9] áp dụng cơ chế lấy mẫu lũy tiến để thu hẹp dần không gian ứng viên. Kết quả trong công trình gốc tập trung vào phân loại nút, trong khi gợi ý sản phẩm yêu cầu xếp hạng các sản phẩm ứng viên cho từng người dùng.
+
+::p1a
+Từ đó, nghiên cứu này điều chỉnh LMSPS cho dự đoán liên kết người dùng–sản phẩm và đánh giá các tập meta-path thu được bằng chính mô hình gợi ý ở giai đoạn sau. Các so sánh **HAN với HAN + LMSPS** và **metapath2vec với metapath2vec + LMSPS** được thực hiện ở cùng số lượng meta-path để đánh giá tác động của lựa chọn tự động trong từng mô hình. Hai giao thức Hit@10 lấy mẫu và Hit@10 toàn bộ được sử dụng vì cách xác định tập ứng viên xếp hạng có thể ảnh hưởng đến kết quả so sánh [7].
+
+::heading1
+Dữ liệu và phát biểu bài toán
+
+::heading2
+Đồ thị sản phẩm
+
+::p1a
+Amazon-Meta chứa dữ liệu danh mục, sản phẩm và đánh giá được thu thập năm 2006 [8]. Đồ thị gồm ba kiểu nút là sản phẩm (P), người dùng (U) và danh mục (C), cùng bốn quan hệ P–P (mua kèm), P–C (thuộc danh mục lá), C–C (phân cấp danh mục) và U–P (đánh giá tích cực). Đặc trưng sản phẩm gồm vectơ LSA 256 chiều của tiêu đề và nhóm sản phẩm. Đặc trưng người dùng là vectơ nhị phân 64 chiều sinh từ mã định danh bằng hàm băm, nhờ đó đặc trưng đầu vào của người dùng không mã hóa các lượt đánh giá. Các meta-path ứng viên đều bắt đầu và kết thúc ở nút sản phẩm.
+
+::heading2
+Làm sạch và phân chia dữ liệu
+
+::p1a
+Một lượt đánh giá có thể xuất hiện dưới nhiều ấn bản của cùng một tác phẩm [11]. Khi chia ngẫu nhiên theo cạnh, các bản sao của một tương tác có thể nằm ở cả tập huấn luyện và tập kiểm thử [5, 6]. Hai sản phẩm được gộp nếu trùng ít nhất ba dòng đánh giá và số dòng trùng chiếm ít nhất 50% số dòng của sản phẩm có ít đánh giá hơn. Dòng trùng phải khớp người dùng, ngày, số sao và hai số đếm bình chọn. Các dòng xuất hiện ở ít nhất 50 sản phẩm được bỏ qua khi đối chiếu. Mỗi cụm giữ sản phẩm đại diện có nhiều dòng đánh giá nhất.
+
+::Normal
+Quy trình loại tài khoản có từ 50 đánh giá trở lên cho một sản phẩm, giữ đánh giá từ 4 sao trở lên, trừ trường hợp có ít nhất 5 lượt bình chọn và tỷ lệ hữu ích dưới 20%. Sau khi giữ một tương tác trên mỗi cặp người dùng–tác phẩm, quy trình lọc lặp theo 5-core. Đồ thị thu được gồm 48.883 sản phẩm, 53.569 người dùng, 37.411 danh mục và 819.847 tương tác tích cực. So với phiên bản trước khi gộp ấn bản và lọc tài khoản, tỷ lệ cạnh kiểm thử có tương tác tương đương trong tập huấn luyện giảm từ 73,0% xuống 0,010%.
+
+::Normal
+Tập cạnh U–P được chia ngẫu nhiên một lần theo tỷ lệ 80/10/10, gồm 655.879 cạnh huấn luyện, 81.984 cạnh xác thực và 81.984 cạnh kiểm thử. Đồ thị dẫn xuất và bước đi ngẫu nhiên chỉ sử dụng cạnh đánh giá thuộc tập huấn luyện. Tập xác thực phục vụ lựa chọn và dừng huấn luyện. Tập kiểm thử dùng để báo cáo kết quả. Phép chia theo cạnh chưa xét thứ tự thời gian [12].
+
+::heading1
+Phương pháp đề xuất
+
+::heading2
+Quy trình tích hợp và hàm xếp hạng
+
+::p1a
+Hình 1 mô tả hai giai đoạn. LMSPS tiếp nhận đồ thị huấn luyện, tìm và tổng hợp các tập meta-path. HAN hoặc metapath2vec tiếp nhận tập đã chọn rồi học biểu diễn phục vụ xếp hạng. Với vectơ biểu diễn người dùng eᵤ và sản phẩm hₚ, điểm của cặp được tính theo (1). LMSPS và HAN tối ưu hàm Bayesian Personalized Ranking (BPR) [15] trong (2).
+
+::figure copy=1
+
+::figurecaption
+**Hình 1. **Quy trình tích hợp LMSPS với HAN và metapath2vec.
+
+::equation copy=1
+
+::equation copy=2
+
+::Normal
+Sản phẩm p⁺ là một tương tác tích cực trong tập huấn luyện. Sản phẩm p⁻ được lấy từ các sản phẩm người dùng u chưa có cạnh huấn luyện. Metapath2vec cũng dùng điểm tích vô hướng trong (1) để xếp hạng, sau khi học embedding bằng skip-gram.
+
+::heading2
+Điều chỉnh LMSPS cho dự đoán liên kết
+
+::p1a
+Các meta-path dài từ một đến năm bước tạo ra 55 ứng viên. Gộp các cặp đường đi thuận–ngược cho cùng đồ thị sau khi đối xứng hóa còn 36 ứng viên. Với mỗi meta-path, đặc trưng được lan truyền bằng phép lấy trung bình dọc theo đường đi. Siêu mạng gán trọng số kiến trúc cho mỗi ứng viên, lấy mẫu M meta-path ở từng epoch và kết hợp đặc trưng bằng trọng số Gumbel-softmax. Biểu diễn sản phẩm thu được sau ánh xạ tuyến tính theo từng meta-path, tổng có trọng số, PReLU và dropout. Mạng tìm kiếm học riêng embedding người dùng 512 chiều.
+
+::Normal
+Trọng số mạng được cập nhật trên tập huấn luyện và trọng số kiến trúc trên tập xác thực. Để đặc trưng đi qua nút người dùng không chứa chính cạnh tích cực đang chấm điểm, tập cạnh huấn luyện được chia thành bốn phần. Quy trình tính bốn phiên bản đặc trưng, mỗi phiên bản loại một phần. Cạnh huấn luyện sử dụng đặc trưng từ phiên bản đã loại phần chứa cạnh đó.
+
+::Normal
+Mỗi lần tìm kiếm kéo dài 150 epoch, với 15 epoch đầu sử dụng toàn bộ ứng viên. Sau khi thu hẹp còn 10 ứng viên, có 210 tập con ở mỗi kích thước M = 4 hoặc M = 6. Mỗi tập được chấm một lần bằng BPR xác thực với 99 mẫu âm cố định cho mỗi cạnh tích cực và không thêm nhiễu Gumbel ở bước này. Quy trình ghi nhận cả các tập có mất mát cách tập tốt nhất không quá 0,01.
+
+::heading2
+Tổng hợp kết quả tìm kiếm
+
+::p1a
+Qua 30 lần tìm kiếm với mỗi kích thước, số tập thắng khác nhau lần lượt là 26 và 30. Theo tiêu chí dung sai 0,01, trung vị số tập gần tốt nhất trên 210 tập là 60 với M = 4 và 78 với M = 6. Vì nhiều tập có điểm gần nhau, quy trình tổng hợp điểm xác thực giữa các lần chạy bằng mô hình cộng hiệu ứng của lần chạy và hiệu ứng của tập. Các tập được xét phải xuất hiện trong ít nhất năm lần chạy. Cửa sổ một sai số chuẩn giữ hai tập a1 và a2 với M = 4. Với M = 6, cửa sổ có 32 tập và hai tập có tổng độ dài meta-path thấp nhất được chọn.
+
+::Normal
+Tập đồng thuận c được xác định theo tần suất xuất hiện của từng meta-path. Ở mỗi lần chạy, trong các tập nằm trong dung sai, quy trình ưu tiên tập có các meta-path thường gặp trong những tập thắng ở các lần chạy còn lại. Sau đó lấy M meta-path xuất hiện nhiều nhất trong các lựa chọn này. Ba tập a1, a2 và c được chuyển sang cả hai mô hình gợi ý ở mỗi kích thước.
+
+::heading2
+Tích hợp với mô hình gợi ý
+
+::p1a
+Trong HAN + LMSPS, mỗi meta-path xác định một đồ thị lân cận trên các sản phẩm. Sau mỗi bước, phép cắt tỉa giữ tối đa 20 láng giềng mạnh nhất theo số đường đi. Đồ thị được nhị phân hóa, đối xứng hóa và bổ sung khuyên tự nối. Tầng chú ý cấp nút tổng hợp thông tin từ láng giềng, còn chú ý cấp ngữ nghĩa kết hợp các biểu diễn theo meta-path. Các tầng chú ý theo từng meta-path có cùng khởi tạo và trọng số ngữ nghĩa được giữ bằng nhau trong 15 epoch đầu. HAN học embedding người dùng và embedding sản phẩm theo mục tiêu BPR.
+
+::Normal
+Trong metapath2vec + LMSPS, các meta-path xác định mẫu kiểu nút lặp lại cho bước đi ngẫu nhiên bắt đầu tại sản phẩm. Skip-gram học biểu diễn người dùng và sản phẩm từ các chuỗi nút. Các meta-path nhận cùng ngân sách bước đi. Hai mô hình gợi ý được huấn luyện sau khi LMSPS hoàn thành việc lựa chọn tập.
+
+::heading1
+Thiết lập thực nghiệm
+
+::heading2
+Cấu hình và các tập meta-path
+
+::p1a
+Thực nghiệm xét bốn cấu hình là HAN, HAN + LMSPS, metapath2vec và metapath2vec + LMSPS. HAN và metapath2vec sử dụng các tập meta-path xác định trước theo các quan hệ của đồ thị, độ dài đường đi và độ bao phủ. Bảng 1 liệt kê 12 tập dùng trong thực nghiệm. Cặp so sánh chính được thiết lập ở M = 4 và M = 6. Hai tập ba meta-path được báo cáo để tham chiếu.
+
+::tablecaption
+**Bảng 1. **Các tập meta-path dùng cho cả hai mô hình. P, U và C chỉ sản phẩm, người dùng và danh mục.
+
+::table copy=1
+**Tập** | **M** | **Meta-path**
+M2 | 3 | PP, PUP, PCP
+M3 | 3 | PP, PUP, PPUP
+M5 | 4 | PP, PUP, PCP, PPUP
+M7 | 4 | PP, PPP, PUP, PCP
+M8 | 4 | PUP, PCP, PUPUP, PCPUP
+M6 | 6 | PP, PUP, PCP, PPUP, PPP, PCCCP
+a1–4 | 4 | PCCPCP, PPCCPP, PPUPP, PUPUP
+a2–4 | 4 | PCCPPP, PPCCPP, PPPUPP, PUPUP
+c–4 | 4 | PCCPP, PPUPP, PUPPUP, PUPUP
+a1–6 | 6 | PCCP, PCCPP, PPCCPP, PPUP, PUPPUP, PUPUP
+a2–6 | 6 | PCCP, PCCPCP, PPCCPP, PPUP, PUPPUP, PUPUP
+c–6 | 6 | PCCP, PCCPUP, PPCCPP, PPUPP, PUPPUP, PUPUP
+
+::Normal
+Mỗi tập được huấn luyện với ba seed trên mỗi mô hình, tổng cộng 72 lần chạy. HAN dùng tám đầu chú ý 64 chiều và embedding người dùng 512 chiều. Metapath2vec dùng embedding 512 chiều và cửa sổ ngữ cảnh bằng 3. Adam dùng tốc độ học 0,001 cho LMSPS và HAN, 0,01 cho metapath2vec. Điểm lưu mô hình được chọn bằng BPR xác thực. Ngưỡng cải thiện là 0,0005, với độ kiên nhẫn 10 epoch cho HAN và 6 lần kiểm tra cho metapath2vec. Các lần chạy sử dụng NVIDIA RTX 4070 SUPER, Python 3.9.25 và PyTorch 2.1.2 với CUDA 12.1.
+
+::heading2
+Giao thức xếp hạng và độ đo
+
+::p1a
+Trong giao thức lấy mẫu, sản phẩm đúng được xếp hạng cùng 99 mẫu âm cố định. Trong giao thức toàn bộ, sản phẩm đúng được xếp cùng mọi sản phẩm đủ điều kiện đối với người dùng đó. Khi bằng điểm, sản phẩm đúng được xếp sau các ứng viên đồng điểm. Hit@10 là tỷ lệ cạnh kiểm thử có sản phẩm đúng ở một trong 10 vị trí đầu. Hit@10 lấy mẫu là độ đo chính được xác định trước. Kết quả xếp hạng toàn bộ được báo cáo vì lấy mẫu có thể làm thay đổi thứ tự các mô hình [7]. Kiểm định Welch hai phía [18] được dùng để mô tả các so sánh theo cặp, với ba seed mỗi tập và giá trị p chưa hiệu chỉnh cho nhiều phép kiểm định.
+
+::heading1
+Kết quả thực nghiệm
+
+::heading2
+So sánh bốn cấu hình ở cùng số meta-path
+
+::p1a
+Theo Bảng 2, HAN + LMSPS đứng thứ hai theo Hit@10 lấy mẫu ở cả M = 4 và M = 6. Hai cấu hình metapath2vec đạt điểm cao hơn HAN + LMSPS khi xếp hạng toàn bộ. Trong các tập của từng kiến trúc, M6 đạt Hit@10 lấy mẫu cao nhất đối với HAN (0,687), còn M5 đạt giá trị cao nhất đối với metapath2vec (0,640). So sánh ở cùng kích thước tập hạn chế ảnh hưởng của việc mỗi nhóm có số tập bốn và sáu meta-path khác nhau.
+
+::tablecaption
+**Bảng 2. **Hit@10 trên tập kiểm thử ở cùng số lượng meta-path. Mỗi ô là trung bình theo nhóm sau khi lấy trung bình ba seed cho từng tập.
+
+::table copy=2
+**M** | **Phương pháp** | **Lấy mẫu** | **Toàn bộ**
+4 | HAN | **0,663** | 0,0213
+4 | HAN + LMSPS | 0,646 | 0,0219
+4 | metapath2vec | 0,630 | 0,0235
+4 | metapath2vec + LMSPS | 0,610 | **0,0315**
+6 | HAN | **0,687** | 0,0246
+6 | HAN + LMSPS | 0,666 | 0,0244
+6 | metapath2vec | 0,637 | **0,0314**
+6 | metapath2vec + LMSPS | 0,593 | 0,0266
+
+::heading2
+Tác động của LMSPS trong từng mô hình
+
+::p1a
+Bảng 3 cho thấy so với HAN, HAN + LMSPS giảm Hit@10 lấy mẫu 2,6% với bốn meta-path và 3,0% với sáu meta-path. Cả 12 cặp tập cùng kích thước đều nghiêng về HAN, trong đó 10 cặp có p < 0,05 theo kiểm định chưa hiệu chỉnh. Khi xếp hạng toàn bộ, mức thay đổi tương ứng là +2,7% và −0,5%. Với metapath2vec, việc tích hợp LMSPS cho mức tăng lớn nhất ở M = 4 theo xếp hạng toàn bộ, nhưng kết quả giảm ở M = 6. Theo giao thức lấy mẫu, metapath2vec + LMSPS giảm ở cả hai kích thước.
+
+::tablecaption
+**Bảng 3. **Mức thay đổi tương đối của Hit@10 so với mô hình tương ứng ở cùng số meta-path.
+
+::table copy=3
+**Phương pháp** | **M** | **Δ lấy mẫu** | **Δ toàn bộ**
+HAN + LMSPS | 4 | −2,6% | +2,7%
+HAN + LMSPS | 6 | −3,0% | −0,5%
+metapath2vec + LMSPS | 4 | −3,2% | +33,7%
+metapath2vec + LMSPS | 6 | −7,0% | −15,2%
+
+::Normal
+Bảng 4 báo cáo trung bình và độ lệch chuẩn qua ba seed cho từng tập. Ở M = 4, tập c đạt Hit@10 lấy mẫu 0,657 khi đưa vào HAN, cao nhất trong ba tập tìm được. Theo xếp hạng toàn bộ, c và a2 có điểm cao hơn từng tập M5, M7, M8. Ở M = 6, ba tập a1, a2 và c cùng đạt 0,666 theo độ chính xác hiển thị của độ đo lấy mẫu. Các kết quả từng tập cho thấy mức thay đổi trong Bảng 3 là trung bình nhóm và một số tập khác nhau về kết quả dù có cùng kích thước.
+
+::tablecaption
+**Bảng 4. **Hit@10 của từng tập meta-path, trung bình ± độ lệch chuẩn qua ba seed. m2v là metapath2vec.
+
+::table copy=4
+**Tập** | **M** | **HAN lấy mẫu** | **HAN toàn bộ** | **m2v lấy mẫu** | **m2v toàn bộ**
+M6 | 6 | 0,687±0,004 | 0,0246±0,0011 | 0,637±0,002 | 0,0314±0,0006
+a1–6 | 6 | 0,666±0,002 | 0,0245±0,0004 | 0,589±0,002 | 0,0263±0,0005
+a2–6 | 6 | 0,666±0,001 | 0,0242±0,0004 | 0,592±0,000 | 0,0261±0,0008
+c–6 | 6 | 0,666±0,001 | 0,0247±0,0002 | 0,599±0,001 | 0,0275±0,0009
+M5 | 4 | 0,664±0,002 | 0,0211±0,0004 | 0,640±0,002 | 0,0272±0,0002
+M8 | 4 | 0,662±0,001 | 0,0211±0,0003 | 0,618±0,001 | 0,0154±0,0003
+M7 | 4 | 0,662±0,007 | 0,0217±0,0010 | 0,632±0,002 | 0,0279±0,0008
+c–4 | 4 | 0,657±0,003 | 0,0229±0,0003 | 0,625±0,002 | 0,0363±0,0004
+M3 | 3 | 0,647±0,010 | 0,0201±0,0014 | 0,621±0,003 | 0,0435±0,0023
+a2–4 | 4 | 0,645±0,005 | 0,0221±0,0011 | 0,605±0,002 | 0,0302±0,0001
+M2 | 3 | 0,643±0,007 | 0,0178±0,0012 | 0,636±0,003 | 0,0262±0,0002
+a1–4 | 4 | 0,635±0,003 | 0,0207±0,0005 | 0,600±0,004 | 0,0279±0,0010
+
+::heading2
+Chi phí và độ bao phủ meta-path
+
+::p1a
+Toàn bộ 60 lần tìm kiếm tiêu tốn khoảng 20 giờ GPU. Trung vị mỗi lần là 18 phút với M = 4 và 21 phút với M = 6. Sau khi có tập đầu vào, huấn luyện một cấu hình HAN cần trung vị 8,6 phút GPU. Tổng thời gian của 72 lần huấn luyện mô hình gợi ý khoảng 9 giờ GPU. Việc xây dựng các tập xác định trước dùng thời gian thiết kế và một số phép kiểm tra độ bao phủ trên CPU.
+
+::Normal
+Mỗi tập LMSPS chọn có ít nhất một meta-path danh mục với độ bao phủ thấp. Sáu ứng viên thuộc nhóm này khiến 76,2–81,1% sản phẩm không có láng giềng phân biệt trong đồ thị HAN tương ứng. Chẳng hạn, PCCP tạo được láng giềng cho 90,1% DVD, 2,2% sách và 5,3% sản phẩm nhạc. Qua ba seed, HAN gán trọng số dưới 0,01 cho 22 trong 42 lượt sử dụng các meta-path danh mục ít láng giềng. Với M = 6 và seed 1, chênh lệch Hit@10 lấy mẫu so với M6 là 0,031 ở nhóm sản phẩm không có láng giềng theo PCCP, so với 0,011 ở nhóm có láng giềng.
+
+::Normal
+Trong phép kiểm tra bổ sung ở seed 1, thay PPCCPP trong a1 bằng PCP làm Hit@10 lấy mẫu tăng từ 0,6348 lên 0,6625 với M = 4 và từ 0,6658 lên 0,6805 với M = 6. Các tập thay thế được tạo sau khi có kết quả chính. Phép kiểm tra này gợi ý vai trò của độ bao phủ danh mục và cần được xác nhận qua nhiều seed.
+
+::tablecaption
+**Bảng 5. **Phân tích bổ sung tại seed 1 khi thay PPCCPP bằng PCP trong tập a1.
+
+::table copy=5
+**M** | **Hit@10 a1** | **Hit@10 sau thay** | **Khoảng cách ở nhóm thiếu láng giềng¹**
+4 | 0,6348 | 0,6625 | 0,034 → 0,000
+6 | 0,6658 | 0,6805 | 0,031 → 0,012
+
+::p1a size=9
+¹ Chênh lệch Hit@10 lấy mẫu so với tập đối chứng trên các sản phẩm không có láng giềng theo PCCP, trước và sau thay thế.
+
+::Normal
+Mức tăng Hit@10 khi thay PPCCPP bằng PCP là 0,0277 với bốn meta-path và 0,0147 với sáu meta-path. Trên nhóm sản phẩm mà PCCP không nối được với sản phẩm khác, thay thế này thu hẹp khoảng cách với đối chứng xác định trước ở cả hai kích thước. Kết quả gợi ý nên xem xét độ bao phủ theo từng nhóm sản phẩm khi phân tích đầu ra LMSPS, vì một meta-path có thể phủ tốt DVD nhưng rất ít sách và sản phẩm nhạc.
+
+::p1a
+Trên 12 tập meta-path, tương quan hạng Spearman giữa Hit@10 lấy mẫu và Hit@10 toàn bộ là 0,78 với HAN và 0,29 với metapath2vec. Với metapath2vec, số meta-path danh mục ít láng giềng tương quan −0,87 với Hit@10 lấy mẫu, trong khi hệ số tương ứng theo xếp hạng toàn bộ là −0,19. Ở phép phân tích seed 1 trên 5.000 người dùng kiểm thử, số sản phẩm phân biệt xuất hiện trong danh sách Top-10 tương quan 0,93 với Hit@10 toàn bộ của metapath2vec. Đây là các tương quan trên một nhóm tập hữu hạn. Chúng giúp mô tả vì sao kết quả theo giao thức lấy mẫu cần được đọc cùng kết quả xếp hạng toàn bộ, đặc biệt khi thay đổi mô hình mã hóa.
+
+::heading1
+Kết luận
+
+::p1a
+Bài báo đề xuất HAN + LMSPS, một quy trình hai giai đoạn tích hợp lựa chọn meta-path tự động vào hệ thống gợi ý sản phẩm. Ở giai đoạn tìm kiếm, LMSPS được điều chỉnh cho bài toán dự đoán liên kết người dùng–sản phẩm. Đặc trưng đồ thị được xây dựng để tránh làm lộ cạnh mục tiêu, và kết quả từ nhiều lần tìm kiếm được tổng hợp thành các tập meta-path ứng viên. Ở giai đoạn gợi ý, HAN sử dụng các tập đã chọn để học biểu diễn sản phẩm và xếp hạng theo từng người dùng. Biến thể metapath2vec + LMSPS được dùng để khảo sát hiệu quả của các tập meta-path trên một mô hình học biểu diễn dựa vào bước đi ngẫu nhiên.
+
+::p1a
+Trên Amazon-Meta, so với HAN ở cùng số lượng meta-path, HAN + LMSPS có Hit@10 lấy mẫu thấp hơn 2,6% với bốn meta-path và 3,0% với sáu meta-path. Khi xếp hạng toàn bộ, Hit@10 tăng 2,7% với bốn meta-path và giảm 0,5% với sáu meta-path. Kết quả trên metapath2vec cho thấy hiệu quả của lựa chọn tự động còn phụ thuộc vào cách mô hình khai thác các đường đi. Với chi phí khoảng 20 giờ GPU cho 60 lần tìm kiếm, mức cải thiện quan sát được cần được xem xét cùng chi phí tính toán và độ bao phủ của các meta-path được chọn.
+
+::p1a
+Thực nghiệm sử dụng một bộ dữ liệu, một phép chia ngẫu nhiên và hai kích thước tập meta-path. Không gian tìm kiếm chỉ gồm các meta-path bắt đầu và kết thúc ở nút sản phẩm. Mạng tìm kiếm lấy trung bình đặc trưng dọc theo meta-path, trong khi HAN gán trọng số chú ý cho các láng giềng sau khi cắt tỉa. Metapath2vec cấp cùng ngân sách bước đi cho mỗi meta-path và không có cơ chế chú ý ngữ nghĩa để điều chỉnh đóng góp của từng đường đi. Những khác biệt này có thể giải thích vì sao tập được LMSPS ưu tiên chưa chắc cho kết quả tốt nhất ở mô hình gợi ý. Ngoài ra, phép kiểm tra thăm dò với một seed cho thấy thứ tự các tập thay đổi khi rút ngắn giai đoạn khởi động của HAN. Quan sát này cần được xác nhận qua nhiều seed.
+
+::p1a
+Trước hết, có thể đưa độ bao phủ theo nhóm sản phẩm vào tiêu chí tìm kiếm để hạn chế việc chọn các meta-path danh mục chỉ tạo láng giềng cho một phần nhỏ sản phẩm. Tiếp theo, có thể dùng điểm xác thực của chính HAN để xếp hạng lại một danh sách ngắn các tập do LMSPS tìm được, qua đó kiểm tra mức độ phù hợp giữa tiêu chí tìm kiếm và chất lượng gợi ý, đồng thời đo chi phí phát sinh. Cuối cùng, cần đánh giá trên các đồ thị có lược đồ đa dạng hơn, mở rộng ứng viên sang các meta-path phía người dùng và chia tương tác theo thứ tự thời gian để kiểm tra khả năng gợi ý các sản phẩm mà người dùng sẽ tương tác trong tương lai.
+
+::heading1 ppr=75
+Tài liệu tham khảo
+
+::referenceitem ppr=76
+Ding, Y., Yao, Q., Zhao, H., Zhang, T.: DiffMG: Differentiable meta graph search for heterogeneous graph neural networks. In: Proc. KDD, pp. 279–288. ACM (2021). https://doi.org/10.1145/3447548.3467447
+
+::referenceitem ppr=77
+Dong, Y., Chawla, N.V., Swami, A.: metapath2vec: Scalable representation learning for heterogeneous networks. In: Proc. KDD, pp. 135–144. ACM (2017). https://doi.org/10.1145/3097983.3098036
+
+::referenceitem ppr=78
+Han, Z., Xu, F., Shi, J., Shang, Y., Ma, H., Hui, P., et al.: Genetic meta-structure search for recommendation on heterogeneous information network. In: Proc. CIKM, pp. 455–464. ACM (2020). https://doi.org/10.1145/3340531.3412015
+
+::referenceitem ppr=79
+Hu, B., Shi, C., Zhao, W.X., Yu, P.S.: Leveraging meta-path based context for top-N recommendation with a neural co-attention model. In: Proc. KDD, pp. 1531–1540. ACM (2018). https://doi.org/10.1145/3219819.3219965
+
+::referenceitem ppr=80
+Ji, Y., Sun, A., Zhang, J., Li, C.: A critical study on data leakage in recommender system offline evaluation. ACM Trans. Inf. Syst. 41(3), article 75 (2023). https://doi.org/10.1145/3569930
+
+::referenceitem ppr=81
+Kaufman, S., Rosset, S., Perlich, C., Stitelman, O.: Leakage in data mining: Formulation, detection, and avoidance. ACM Trans. Knowl. Discov. Data 6(4), article 15 (2012). https://doi.org/10.1145/2382577.2382579
+
+::referenceitem ppr=82
+Krichene, W., Rendle, S.: On sampled metrics for item recommendation. Commun. ACM 65(7), 75–83 (2022). https://doi.org/10.1145/3535335
+
+::referenceitem ppr=83
+Leskovec, J., Adamic, L.A., Huberman, B.A.: The dynamics of viral marketing. ACM Trans. Web 1(1), article 5 (2007). https://doi.org/10.1145/1232722.1232727
+
+::referenceitem ppr=84
+Li, C., Guo, Z., He, Q., He, K.: Long-range meta-path search on large-scale heterogeneous graphs. In: Advances in Neural Information Processing Systems, vol. 37. Curran Associates (2024). https://doi.org/10.52202/079017-1404
+
+::referenceitem ppr=85
+Liu, H., Simonyan, K., Yang, Y.: DARTS: Differentiable architecture search. In: Proc. ICLR (2019). https://arxiv.org/abs/1806.09055
+
+::referenceitem ppr=86
+McAuley, J., Targett, C., Shi, Q., van den Hengel, A.: Image-based recommendations on styles and substitutes. In: Proc. SIGIR, pp. 43–52. ACM (2015). https://doi.org/10.1145/2766462.2767755
+
+::referenceitem ppr=87
+Meng, Z., McCreadie, R., Macdonald, C., Ounis, I.: Exploring data splitting strategies for the evaluation of recommendation models. In: Proc. RecSys, pp. 681–686. ACM (2020). https://doi.org/10.1145/3383313.3418479
+
+::referenceitem ppr=88
+Mu, N., Zha, D.: First-order and high-order information fusion over heterogeneous information network for top-N recommendation system. In: Proc. CSCWD, pp. 1105–1110. IEEE (2021). https://doi.org/10.1109/CSCWD49262.2021.9437779
+
+::referenceitem ppr=89
+Ning, W., Cheng, R., Shen, J., Haldar, N.A.H., Kao, B., Yan, X., et al.: Automatic meta-path discovery for effective graph-based recommendation. In: Proc. CIKM, pp. 1563–1572. ACM (2022). https://doi.org/10.1145/3511808.3557244
+
+::referenceitem ppr=90
+Rendle, S., Freudenthaler, C., Gantner, Z., Schmidt-Thieme, L.: BPR: Bayesian personalized ranking from implicit feedback. In: Proc. UAI, pp. 452–461. AUAI Press (2009)
+
+::referenceitem ppr=91
+Shi, J., Ji, H., Shi, C., Wang, X., Zhang, Z., Zhou, J.: Heterogeneous graph neural network for recommendation (2020). https://doi.org/10.48550/arXiv.2009.00799
+
+::referenceitem ppr=92
+Wang, X., Ji, H., Shi, C., Wang, B., Cui, P., Yu, P.S., et al.: Heterogeneous graph attention network. In: Proc. WWW, pp. 2022–2032. ACM (2019). https://doi.org/10.1145/3308558.3313562
+
+::referenceitem ppr=93
+Welch, B.L.: The generalization of “Student’s” problem when several different population variances are involved. Biometrika 34(1–2), 28–35 (1947). https://doi.org/10.2307/2332510
+
+::referenceitem ppr=94
+Yan, S., Wang, H., Li, Y., Zheng, Y., Han, L.: Attention-aware metapath-based network embedding for HIN based recommendation. Expert Syst. Appl. 174, 114601 (2021). https://doi.org/10.1016/j.eswa.2021.114601
+
+::referenceitem ppr=95
+Zhu, Z., Chan, T.N., Cheng, R., Do, L., Huang, Z., Zhang, H.: Effective and efficient discovery of top-k meta paths in heterogeneous information networks. IEEE Trans. Knowl. Data Eng. 34(9), 4172–4185 (2022). https://doi.org/10.1109/TKDE.2020.3037218
