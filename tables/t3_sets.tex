@@ -1,15 +1,16 @@
-% t3_sets.tex -- T3 of the plan: the 24 path sets (HAN repository, arch.py, via numbers.tex).
-% The reasons of the manual sets follow LMSPS review/manual_metapath_sets.md (revised version).
-% Since B2 (25 November) it also lists the ten random draws, side by side for the two sizes as in
-% the reviewed Vietnamese version, with HAN's validation pick marked. Table~\ref{tab:random}
-% (t3b_random.tex) keeps them too, for the supplementary document.
+% t3_sets.tex -- T3 of the plan: the 12 path sets (HAN repository, arch.py, via numbers.tex). 22 December
+% 2026 (part E3, mirroring paper_v2_vn): the six LMSPS sets and the six manual sets M2, M3, M5-M8. The
+% random draws, M1 and M4 left the paper (the supplement describes M1 and M4). tools/make_v3_vals.py
+% checks the two marks: M6 is HAN's validation pick and M5 metapath2vec's. The reasons of the manual
+% sets follow LMSPS review/manual_metapath_sets.md (revised version). The caption no longer explains
+% how a path is written or gives the PUP example: Section 3 gives both, and Section 5.1 says that a path
+% and its reverse are merged.
 \begin{widetable}[htbp]
   \centering
   \small
-  \caption{All 24 path sets: searched, manual and random (the control). A path is written from the
-    product outwards and stands for itself and its reverse. For example, \code{PUP} links two
-    products reviewed by the same user. The set marked * is HAN's validation pick
-    (Section~\ref{sec:res-val}).}
+  \caption{All \val{v3-nsets} path sets: \val{v3-nsets-srch} searched and \val{v3-nsets-man} manual.
+    The manual sets keep their names from the code. The set marked * is HAN's validation pick and the
+    one marked \dag{} metapath2vec's (Section~\ref{sec:res-val}).}
   \label{tab:sets}
   \begin{tabularx}{\linewidth}{@{}llL@{}}
     \toprule
@@ -25,25 +26,16 @@
     \code{a2}, 6 paths & \texttt{\val{set-f6a2}} & second simplest \\
     \code{c}, 6 paths & \texttt{\val{set-f6c}} & consensus of the vote \\
     \midrule
-    \multicolumn{3}{@{}l}{\emph{Manual: designed with AI assistance from stated principles, fixed
-      in advance}} \\
-    M1 & \texttt{\val{set-m1}} & one behaviour path, one content path \\
-    M2 & \texttt{\val{set-m2}} & one path per kind of evidence: co-purchase, co-review, category \\
-    M3 & \texttt{\val{set-m3}} & behaviour only \\
-    M4 & \texttt{\val{set-m4}} & categories only \\
-    M5 & \texttt{\val{set-m5}} & M2 and \code{PPUP}, for the main comparison at 4 paths \\
-    M6 & \texttt{\val{set-m6}} & M5 and two wider paths, for the main comparison at 6 paths \\
+    \multicolumn{3}{@{}l}{\emph{Manual: designed from stated principles that mimic how an expert
+      chooses meta-paths, fixed in advance}} \\
+    M2 & \texttt{\val{set-m2}} & one path per kind of link: co-purchase, co-review, category \\
+    M3 & \texttt{\val{set-m3}} & consumer behaviour only \\
+    M5\textsuperscript{\dag} & \texttt{\val{set-m5}} & M2 and \code{PPUP}, the size of the searched
+      4-path sets \\
+    M6\textsuperscript{*} & \texttt{\val{set-m6}} & M5 and two wider paths, the size of the searched
+      6-path sets \\
     M7 & \texttt{\val{set-m7}} & every path of at most two hops, no judgement \\
     M8 & \texttt{\val{set-m8}} & long paths through users, as the earlier search runs preferred \\
-    \midrule
-    \multicolumn{3}{@{}l}{\emph{Random (the control): drawn uniformly without replacement from the
-      \val{search-cands} candidates, fixed in advance}} \\
-    \emph{draw} & \emph{4 paths} & \emph{6 paths} \\
-    1 & \texttt{\val{set-r4d1}} & \texttt{\val{set-r6d1}} \\
-    2 & \texttt{\val{set-r4d2}} & \texttt{\val{set-r6d2}}\textsuperscript{*} \\
-    3 & \texttt{\val{set-r4d3}} & \texttt{\val{set-r6d3}} \\
-    4 & \texttt{\val{set-r4d4}} & \texttt{\val{set-r6d4}} \\
-    5 & \texttt{\val{set-r4d5}} & \texttt{\val{set-r6d5}} \\
     \bottomrule
   \end{tabularx}
 \end{widetable}

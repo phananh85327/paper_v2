@@ -1,58 +1,67 @@
-% t4_main.tex -- T4 of the plan: the main comparison (results.csv via numbers.tex; Welch tests
-% computed by make_numbers.py).
+% t4_main.tex -- T4 of the plan: the 12 sets in HAN and in metapath2vec. 22 December 2026 (part E3,
+% mirroring paper_v2_vn; replacing the table of a1 against M5 and M6). Every value is \val{} from
+% numbers_v3.tex (tools/make_v3_vals.py): mean and SD over the three seeds; the mean of the six sets of
+% each group; and the same-size comparison of the 9 pairs with 4 paths and the 3 with 6 (Welch tests on
+% the three seeds of each side). The rows are sorted by HAN sampled Hit@10, the metric fixed in advance
+% (the script asserts this order), with a column for the kind of set and one for its size. The
+% same-size rows are four short rows (pairs where each side is higher, with the pairs at p < 0.05 in
+% brackets, and the gap at each size) so that their labels fit the three narrow columns they span. The
+% caption keeps what reading the table needs: M, the kind of set, the negatives, full ranking, the
+% group means and the Welch test are explained in Sections 5 and 6 or by the table itself.
+\newcommand{\mainval}[3]{\val{v3-#1-#2-#3-mean}\,$\pm$\,\val{v3-#1-#2-#3-sd}}
+\newcommand{\mainrow}[4]{#1 & #2 & #3 & \mainval{han}{#4}{hit} & \mainval{han}{#4}{fhit}
+  & \mainval{mtv}{#4}{hit} & \mainval{mtv}{#4}{fhit} \\}
 \begin{widetable}[htbp]
   \centering
   \small
   \setlength{\tabcolsep}{4pt}
-  \caption{Searched against manual sets: test results, mean $\pm$ standard deviation over 3
-    training seeds. $\Delta$: the searched set minus the manual set, with Welch's two-sided $p$.
-    Sampled: each test edge ranked against \val{split-negatives} negatives, with Hit@10 the metric
-    fixed in advance. Full: against
-    every product the user has no edge to, with Recall@20 averaged over users.}
+  \caption{All \val{v3-nsets} sets on the test data: mean $\pm$ standard deviation over
+    \val{v3-seeds} seeds, sorted by HAN's sampled Hit@10 from high to low. Sampled Hit@10 is the
+    metric fixed in advance. The same-size part compares each searched set with each manual set of
+    the same $M$: \val{v3-han-4-hit-pairs} pairs with $M = 4$ and \val{v3-han-6-hit-pairs} pairs with
+    $M = 6$. Its first two rows count the pairs in which each side is higher (in brackets, the pairs
+    at $p < 0.05$) and leave out pairs that tie at the printed precision. Its last two rows give the
+    relative difference between the mean of the searched sets and that of the manual sets.}
   \label{tab:main}
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llllll@{}}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllllll@{}}
     \toprule
-    & & \multicolumn{2}{c}{Sampled} & \multicolumn{2}{c}{Full ranking} \\
-    \cmidrule(lr){3-4}\cmidrule(l){5-6}
-    Model & Set & Hit@10 & NDCG@10 & Hit@10 & Recall@20 \\
+    & & & \multicolumn{2}{c}{HAN} & \multicolumn{2}{c}{metapath2vec} \\
+    \cmidrule(lr){4-5}\cmidrule(l){6-7}
+    Set & Kind & $M$ & Sampled Hit@10 & Full Hit@10 & Sampled Hit@10 & Full Hit@10 \\
     \midrule
-    HAN & \code{a1}, 4 paths & \val{han-f4a1-hit-mean} $\pm$ \val{han-f4a1-hit-sd}
-      & \val{han-f4a1-ndcg-mean} & \val{han-f4a1-fhit-mean} $\pm$ \val{han-f4a1-fhit-sd}
-      & \val{han-f4a1-frec-mean} \\
-    & M5 & \val{han-m5-hit-mean} $\pm$ \val{han-m5-hit-sd} & \val{han-m5-ndcg-mean}
-      & \val{han-m5-fhit-mean} $\pm$ \val{han-m5-fhit-sd} & \val{han-m5-frec-mean} \\
-    & $\Delta$ ($p$) & \val{han-4-hit-diff} (\val{han-4-hit-p})
-      & \val{han-4-ndcg-diff} (\val{han-4-ndcg-p}) & \val{han-4-fhit-diff} (\val{han-4-fhit-p})
-      & \val{han-4-frec-diff} (\val{han-4-frec-p}) \\
-    \addlinespace
-    & \code{a1}, 6 paths & \val{han-f6a1-hit-mean} $\pm$ \val{han-f6a1-hit-sd}
-      & \val{han-f6a1-ndcg-mean} & \val{han-f6a1-fhit-mean} $\pm$ \val{han-f6a1-fhit-sd}
-      & \val{han-f6a1-frec-mean} \\
-    & M6 & \val{han-m6-hit-mean} $\pm$ \val{han-m6-hit-sd} & \val{han-m6-ndcg-mean}
-      & \val{han-m6-fhit-mean} $\pm$ \val{han-m6-fhit-sd} & \val{han-m6-frec-mean} \\
-    & $\Delta$ ($p$) & \val{han-6-hit-diff} (\val{han-6-hit-p})
-      & \val{han-6-ndcg-diff} (\val{han-6-ndcg-p}) & \val{han-6-fhit-diff} (\val{han-6-fhit-p})
-      & \val{han-6-frec-diff} (\val{han-6-frec-p}) \\
+    \mainrow{M6}{manual}{6}{m6}
+    \mainrow{\code{a1}}{searched}{6}{f6a1}
+    \mainrow{\code{a2}}{searched}{6}{f6a2}
+    \mainrow{\code{c}}{searched}{6}{f6c}
+    \mainrow{M5}{manual}{4}{m5}
+    \mainrow{M8}{manual}{4}{m8}
+    \mainrow{M7}{manual}{4}{m7}
+    \mainrow{\code{c}}{searched}{4}{f4c}
+    \mainrow{M3}{manual}{3}{m3}
+    \mainrow{\code{a2}}{searched}{4}{f4a2}
+    \mainrow{M2}{manual}{3}{m2}
+    \mainrow{\code{a1}}{searched}{4}{f4a1}
     \midrule
-    metapath2vec & \code{a1}, 4 paths & \val{mtv-f4a1-hit-mean} $\pm$ \val{mtv-f4a1-hit-sd}
-      & \val{mtv-f4a1-ndcg-mean} & \val{mtv-f4a1-fhit-mean} $\pm$ \val{mtv-f4a1-fhit-sd}
-      & \val{mtv-f4a1-frec-mean} \\
-    & M5 & \val{mtv-m5-hit-mean} $\pm$ \val{mtv-m5-hit-sd} & \val{mtv-m5-ndcg-mean}
-      & \val{mtv-m5-fhit-mean} $\pm$ \val{mtv-m5-fhit-sd} & \val{mtv-m5-frec-mean} \\
-    & $\Delta$ ($p$) & \val{mtv-4-hit-diff} (\val{mtv-4-hit-p})
-      & \val{mtv-4-ndcg-diff} (\val{mtv-4-ndcg-p}) & \val{mtv-4-fhit-diff} (\val{mtv-4-fhit-p})
-      & \val{mtv-4-frec-diff} (\val{mtv-4-frec-p}) \\
-    \addlinespace
-    & \code{a1}, 6 paths & \val{mtv-f6a1-hit-mean} $\pm$ \val{mtv-f6a1-hit-sd}
-      & \val{mtv-f6a1-ndcg-mean} & \val{mtv-f6a1-fhit-mean} $\pm$ \val{mtv-f6a1-fhit-sd}
-      & \val{mtv-f6a1-frec-mean} \\
-    & M6 & \val{mtv-m6-hit-mean} $\pm$ \val{mtv-m6-hit-sd} & \val{mtv-m6-ndcg-mean}
-      & \val{mtv-m6-fhit-mean} $\pm$ \val{mtv-m6-fhit-sd} & \val{mtv-m6-frec-mean} \\
-    & $\Delta$ ($p$) & \val{mtv-6-hit-diff} (\val{mtv-6-hit-p})
-      & \val{mtv-6-ndcg-diff} (\val{mtv-6-ndcg-p}) & \val{mtv-6-fhit-diff} (\val{mtv-6-fhit-p})
-      & \val{mtv-6-frec-diff} (\val{mtv-6-frec-p}) \\
+    \multicolumn{3}{@{}l}{Mean: manual} & \val{v3-han-hit-mean-man} & \val{v3-han-fhit-mean-man}
+      & \val{v3-mtv-hit-mean-man} & \val{v3-mtv-fhit-mean-man} \\
+    \multicolumn{3}{@{}l}{Mean: searched} & \val{v3-han-hit-mean-srch} & \val{v3-han-fhit-mean-srch}
+      & \val{v3-mtv-hit-mean-srch} & \val{v3-mtv-fhit-mean-srch} \\
     \midrule
-    Popularity & -- & \val{pop-hit} & \val{pop-ndcg} & \val{pop-fhit} & \val{pop-frec} \\
+    \multicolumn{7}{@{}l}{\emph{Same size}} \\
+    \multicolumn{3}{@{}l}{Manual higher}
+      & \val{v3-han-same-hit-hi-man} (\val{v3-han-same-hit-sig-man})
+      & \val{v3-han-same-fhit-hi-man} (\val{v3-han-same-fhit-sig-man})
+      & \val{v3-mtv-same-hit-hi-man} (\val{v3-mtv-same-hit-sig-man})
+      & \val{v3-mtv-same-fhit-hi-man} (\val{v3-mtv-same-fhit-sig-man}) \\
+    \multicolumn{3}{@{}l}{Searched higher}
+      & \val{v3-han-same-hit-hi-srch} (\val{v3-han-same-hit-sig-srch})
+      & \val{v3-han-same-fhit-hi-srch} (\val{v3-han-same-fhit-sig-srch})
+      & \val{v3-mtv-same-hit-hi-srch} (\val{v3-mtv-same-hit-sig-srch})
+      & \val{v3-mtv-same-fhit-hi-srch} (\val{v3-mtv-same-fhit-sig-srch}) \\
+    \multicolumn{3}{@{}l}{Difference, $M = 4$} & \val{v3-han-4-hit-rel}\% & \val{v3-han-4-fhit-rel}\%
+      & \val{v3-mtv-4-hit-rel}\% & \val{v3-mtv-4-fhit-rel}\% \\
+    \multicolumn{3}{@{}l}{Difference, $M = 6$} & \val{v3-han-6-hit-rel}\% & \val{v3-han-6-fhit-rel}\%
+      & \val{v3-mtv-6-hit-rel}\% & \val{v3-mtv-6-fhit-rel}\% \\
     \bottomrule
   \end{tabular*}
 \end{widetable}

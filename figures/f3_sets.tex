@@ -1,42 +1,67 @@
-% f3_sets.tex -- F3 of the plan: HAN test Hit@10 of all 24 sets by family. Data: f3_*.dat,
-% written by make_numbers.py from results.csv (seed 1 of every set).
+% f3_sets.tex -- F3: HAN test Hit@10 of the 12 sets, sampled (left) and full ranking (right). 22 December
+% 2026 (part E3, mirroring paper_v2_vn; redrawn for the 12-set design). Data: figures/v3/f3_*.dat,
+% written by tools/make_v3_vals.py from results.csv: mean and SD over the three seeds of every set, one x
+% slot per set (the script checks the order of the tick labels below).
+\pgfplotsset{setsfig/.style={
+    width=0.53\linewidth, height=5.4cm, xmin=0.3, xmax=13.9, clip=false,
+    xtick={1,2,3.6,4.6,5.6,6.6,7.6,8.6,10.2,11.2,12.2,13.2},
+    xticklabels={M2,M3,M5,M7,M8,a1,a2,c,M6,a1,a2,c}, xtick style={draw=none},
+    tick label style={font=\scriptsize}, label style={font=\footnotesize},
+    title style={font=\footnotesize, yshift=-2pt},
+    ymajorgrids, grid style={black!8}, axis line style={black!60}, ytick style={black!60},
+    error bars/y dir=both, error bars/y explicit,
+    error bars/error bar style={line width=0.6pt},
+    error bars/error mark options={rotate=90, mark size=1.6pt, line width=0.6pt}}}
 \begin{widefigure}[htbp]
   \centering
   \begin{tikzpicture}
-    \begin{axis}[
-        width=0.9\linewidth, height=5.4cm,
-        xmin=0.45, xmax=3.6, ymin=0.612, ymax=0.712,
-        xtick={1,2,3}, xticklabels={2--3 paths, 4 paths, 6 paths},
-        ylabel={HAN test Hit@10 (sampled)},
+    \begin{axis}[setsfig, ymin=0.628, ymax=0.695, ytick={0.63,0.64,0.65,0.66,0.67,0.68,0.69},
         yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
-        ytick={0.62,0.64,0.66,0.68,0.70},
-        tick label style={font=\scriptsize}, label style={font=\footnotesize},
-        ymajorgrids, grid style={black!8}, axis line style={black!60}, tick style={black!60},
+        ylabel={HAN test Hit@10}, title={Sampled (the metric fixed in advance)},
         legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west, draw=none,
-          fill=white, fill opacity=0.85, text opacity=1},
-        legend cell align=left]
-      \draw[black!20] (axis cs:1.5,0.612) -- (axis cs:1.5,0.712);
-      \draw[black!20] (axis cs:2.5,0.612) -- (axis cs:2.5,0.712);
-      \addplot[only marks, mark=*, mark size=2.6pt, mark options={fill=cSearch, draw=white,
-          line width=0.4pt}] table[x=x, y=hit] {figures/f3_searched.dat};
+          fill=white, fill opacity=0.85, text opacity=1}, legend cell align=left]
+      \draw[black!25] (axis cs:2.8,0.628) -- (axis cs:2.8,0.695);
+      \draw[black!25] (axis cs:9.4,0.628) -- (axis cs:9.4,0.695);
+      \addplot[only marks, mark=*, mark size=2.2pt, color=cSearch, mark options={fill=cSearch,
+          draw=white, line width=0.3pt}] table[x=x, y=hit, y error=hitsd] {figures/v3/f3_searched.dat};
       \addlegendentry{searched (LMSPS)}
-      \addplot[only marks, mark=square*, mark size=2.4pt, mark options={fill=cManual, draw=white,
-          line width=0.4pt}] table[x=x, y=hit] {figures/f3_manual.dat};
+      \addplot[only marks, mark=square*, mark size=2pt, color=cManual, mark options={fill=cManual,
+          draw=white, line width=0.3pt}] table[x=x, y=hit, y error=hitsd] {figures/v3/f3_manual.dat};
       \addlegendentry{manual}
-      \addplot[only marks, mark=triangle*, mark size=3pt, mark options={fill=cRandom, draw=white,
-          line width=0.4pt}] table[x=x, y=hit] {figures/f3_random.dat};
-      \addlegendentry{random draws}
-      \addplot[only marks, mark=none, point meta=explicit symbolic,
-          visualization depends on={value \thisrow{anchor}\as\labelanchor},
-          nodes near coords, nodes near coords style={font=\scriptsize, text=black!80,
-            anchor=\labelanchor, inner sep=2.5pt}]
-        table[x=x, y=y, meta=label] {figures/f3_labels.dat};
+      \node[font=\scriptsize, text=black!70, anchor=north] at (axis cs:1.5,0.628)
+        [yshift=-11pt] {3 paths};
+      \node[font=\scriptsize, text=black!70, anchor=north] at (axis cs:6.1,0.628)
+        [yshift=-11pt] {4 paths};
+      \node[font=\scriptsize, text=black!70, anchor=north] at (axis cs:11.7,0.628)
+        [yshift=-11pt] {6 paths};
+    \end{axis}
+  \end{tikzpicture}\hfill
+  \begin{tikzpicture}
+    \begin{axis}[setsfig, ymin=0.0160, ymax=0.0262, ytick={0.016,0.018,0.020,0.022,0.024,0.026},
+        scaled y ticks=false,
+        yticklabel style={/pgf/number format/fixed, /pgf/number format/fixed zerofill,
+          /pgf/number format/precision=3},
+        title={Full ranking}]
+      \draw[black!25] (axis cs:2.8,0.0160) -- (axis cs:2.8,0.0262);
+      \draw[black!25] (axis cs:9.4,0.0160) -- (axis cs:9.4,0.0262);
+      \addplot[only marks, mark=*, mark size=2.2pt, color=cSearch, mark options={fill=cSearch,
+          draw=white, line width=0.3pt}] table[x=x, y=fhit, y error=fhitsd]
+        {figures/v3/f3_searched.dat};
+      \addplot[only marks, mark=square*, mark size=2pt, color=cManual, mark options={fill=cManual,
+          draw=white, line width=0.3pt}] table[x=x, y=fhit, y error=fhitsd] {figures/v3/f3_manual.dat};
+      \node[font=\scriptsize, text=black!70, anchor=north] at (axis cs:1.5,0.0160)
+        [yshift=-11pt] {3 paths};
+      \node[font=\scriptsize, text=black!70, anchor=north] at (axis cs:6.1,0.0160)
+        [yshift=-11pt] {4 paths};
+      \node[font=\scriptsize, text=black!70, anchor=north] at (axis cs:11.7,0.0160)
+        [yshift=-11pt] {6 paths};
     \end{axis}
   \end{tikzpicture}
-  \Description{A dot plot of HAN's test Hit@10 for all 24 path sets grouped by set size, with one marker shape and colour per family. The searched sets sit at the low end of the sets drawn from the candidates, and the manual sets sit among the random draws.}
-  \caption{HAN's test Hit@10 for all 24 path sets, one seed each (the main sets' standard
-    deviation over three seeds is at most \val{han-m6-hit-sd}). At this seed the searched sets come last among the sets
-    drawn from the same \val{search-cands} candidates at both sizes, though by margins within seed noise. M5 and M6 sit near
-    the middle of the random draws. For scale: popularity \val{pop-hit}, GAT \val{gat-hit-mean}.}
+  \Description{Two dot plots side by side, each dot a path set with an error bar of one standard deviation, grouped by number of paths. The left plot is HAN's sampled Hit@10 and the right one its full-ranking Hit@10. In both, the four six-path sets are highest. At the same size, the manual sets beat the searched ones on sampled ranking. On full ranking, two four-path searched sets beat the manual sets of their size.}
+  \caption{HAN's test Hit@10 for all \val{v3-nsets} sets, mean over \val{v3-seeds} seeds with error
+    bars of one standard deviation, grouped by number of paths. Left: sampled, the metric fixed in
+    advance. Right: full ranking. On both, the \val{v3-han-6-nsets} sets with 6 paths come first. At the
+    same size, the manual sets are higher on sampled ranking, while on full ranking \code{c} and
+    \code{a2} with 4 paths beat every manual set of their size.}
   \label{fig:sets}
 \end{widefigure}
