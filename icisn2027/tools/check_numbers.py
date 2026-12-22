@@ -21,7 +21,8 @@ PLACEHOLDER = re.compile(r'\{(v|vt):([A-Za-z0-9-]+)\}')
 NUMBER = re.compile(r'(?<![\w@.,])[−-]?\d[\d.,]*(?<![.,])%?')
 SKIP = [
     re.compile(r'\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]'),             # citations [17], [13, 16, 19]
-    re.compile(r'\b(?:Fig\.|Figure|Table|Tables|Section|Sections|Eq\.|Hình|Bảng|Mục)\s+\d+(?:\.\d+)*'),
+    re.compile(r'\b(?:Fig\.|Figs\.|Figure|Figures|Table|Tables|Section|Sections|Eq\.|Eqs\.|Hình|Bảng|Mục)\s+'
+               r'\(?\d+(?:\.\d+)*\)?(?:\s*(?:,|and|or|to|–|-|và|hoặc)\s*\(?\d+(?:\.\d+)*\)?)*'),
     re.compile(r'\(\d\)'),                                       # equation numbers (1)
     re.compile(r'\b(?:M[1-8]|[ac][12]?(?:[–-][46])?)\b'),        # set names
     re.compile(r'[A-Za-z]+@\d+'),                                # Hit@10, NDCG@10
@@ -51,6 +52,9 @@ def main():
     for k, v in numbers.items():
         for form in {v, trim(v)}:
             by_value.setdefault(form, []).append(k)
+            unsigned = form.lstrip('+-\u2212')
+            if unsigned != form:
+                by_value.setdefault(unsigned, []).append(k)
     with open(args.source, encoding='utf-8') as fh:
         blocks = parse_source(fh.read())
     unknown, typed, unmatched = [], [], 0

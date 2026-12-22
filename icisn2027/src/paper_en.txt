@@ -4,52 +4,61 @@
 %% Vietnamese. Blocks follow the template body in order; see tools/docxsrc.py for the format.
 
 ::papertitle
-Tích hợp lựa chọn meta-path tự động bằng LMSPS vào mạng chú ý đồ thị không đồng nhất cho gợi ý sản phẩm
+Integrating Automatic Meta-Path Selection by LMSPS into a Heterogeneous Graph Attention Network for Product Recommendation
 
 ::author
-Phan Hoàng Tuấn Anh\*
+Phan Hoang Tuan Anh\*
 
 ::address
-Khoa Công nghệ Thông tin, Trường Đại học Công Thương Thành phố Hồ Chí Minh (HUIT), Thành phố Hồ Chí Minh, Việt Nam
+Faculty of Information Technology, Ho Chi Minh City University of Industry and Trade (HUIT), Ho Chi Minh City, Vietnam
 
 ::address
-phananh85327@gmail.com (\*Tác giả liên hệ)
+phananh85327@gmail.com (\*Corresponding author)
 
 ::abstract
-**Tóm tắt. **Trong hệ gợi ý dựa trên đồ thị không đồng nhất, meta-path biểu diễn các quan hệ giữa sản phẩm thông qua hành vi mua kèm, danh mục hoặc đánh giá của người dùng. Bài báo đề xuất HAN + LMSPS, quy trình hai giai đoạn điều chỉnh phương pháp tìm kiếm LMSPS cho dự đoán liên kết người dùng–sản phẩm và đưa các meta-path tìm được vào mạng chú ý đồ thị không đồng nhất HAN. Trên đồ thị Amazon-Meta đã làm sạch, quy trình tìm kiếm xét 36 ứng viên và tổng hợp 30 lần chạy cho mỗi kích thước tập. Thực nghiệm đối chiếu HAN + LMSPS với HAN ở cùng số meta-path và khảo sát thêm cách tích hợp với metapath2vec. So với HAN, HAN + LMSPS giảm Hit@10 lấy mẫu 2,6% và 3,0% tương ứng với 4 và 6 meta-path. Khi xếp hạng toàn bộ, mức thay đổi tương ứng là +2,7% và −0,5%. Tổng chi phí của 60 lần tìm kiếm khoảng 20 giờ GPU. Phân tích các tập được chọn cho thấy độ bao phủ của meta-path danh mục, cơ chế mã hóa của mô hình và giao thức xếp hạng đều có liên quan đến kết quả.
+**Abstract.** In recommender systems built on heterogeneous graphs, meta-paths describe how products relate through co-purchases, categories or user reviews. We propose HAN + LMSPS, a two-stage pipeline that adapts the LMSPS search to user–product link prediction and passes the meta-paths it finds to the heterogeneous graph attention network HAN. On the cleaned Amazon-Meta graph, the search considers {v:search-cands} candidate meta-paths and combines {v:search-runs} runs for each set size. We compare HAN + LMSPS with HAN at the same number of meta-paths and also examine the integration with metapath2vec. HAN + LMSPS trails HAN in sampled Hit@10 by {v:v3-han-4-hit-relabs}% with four meta-paths and {v:v3-han-6-hit-relabs}% with six. On full ranking, the differences are {v:v3-han-4-fhit-rel}% with four meta-paths and {v:v3-han-6-fhit-rel}% with six. All {v:search-runs-total} search runs take about {v:search-total-h} GPU hours on one consumer GPU. With this budget and no domain knowledge, the search finds sets that stay within {vt:v3-han-6-hit-relabs}% of hand-designed ones in HAN on sampled Hit@10. An analysis of the selected sets shows that the coverage of category meta-paths, the way each model encodes the paths and the ranking protocol all play a part in the results. The adapted pipeline and the same-size protocol give a baseline for future meta-path search methods in recommendation.
 
 ::keywords
-**Từ khóa. **Gợi ý sản phẩm · Đồ thị không đồng nhất · Lựa chọn meta-path · HAN · LMSPS · Dự đoán liên kết
+**Keywords:** Product recommendation · Heterogeneous graph · Meta-path selection · HAN · LMSPS · Link prediction
 
 ::heading1
-Giới thiệu
+Introduction
 
 ::p1a
-Trong hệ thống gợi ý sản phẩm, lịch sử tương tác cho biết người dùng đã đánh giá những mặt hàng nào, còn danh mục và quan hệ mua kèm cung cấp thêm thông tin về mối liên hệ giữa các sản phẩm. Hai sản phẩm có thể liên quan vì được cùng một người dùng đánh giá, thuộc cùng danh mục hoặc thường được mua cùng nhau. Đồ thị không đồng nhất biểu diễn các nguồn thông tin này bằng nhiều kiểu nút và kiểu cạnh. Trên đồ thị đó, *meta-path* là một chuỗi kiểu nút và kiểu quan hệ mô tả cách hai nút được kết nối. Chẳng hạn, PUP (sản phẩm–người dùng–sản phẩm) biểu diễn quan hệ đồng đánh giá, còn PCP (sản phẩm–danh mục–sản phẩm) biểu diễn quan hệ cùng danh mục.
+In product recommendation, the interaction history shows which items each user has reviewed, while categories and co-purchases add information on how products relate. Two products may be related because the same user reviewed them, because they share a category or because customers often buy them together. A heterogeneous graph holds these sources of information with several node and edge types. On such a graph, a *meta-path* is a sequence of node types and relations that describes how two nodes are connected. For example, PUP (product–user–product) links two products reviewed by the same user, and PCP (product–category–product) links two products in the same category.
 
 ::p1a
-Mạng chú ý đồ thị không đồng nhất HAN [17] tổng hợp thông tin từ các láng giềng theo từng meta-path, sau đó học trọng số chú ý để kết hợp các biểu diễn tương ứng. Các meta-path đầu vào quyết định những sản phẩm nào có thể trao đổi thông tin trong quá trình học. Một đường đi qua danh mục có thể tạo đủ láng giềng cho sản phẩm thuộc nhóm này nhưng rất ít láng giềng cho sản phẩm thuộc nhóm khác. Vì vậy, việc lựa chọn tập meta-path cần xét đồng thời ý nghĩa của quan hệ, độ bao phủ sản phẩm và cách mô hình khai thác các láng giềng thu được. Khi số kiểu quan hệ và độ dài đường đi tăng, việc xem xét từng tập ứng viên bằng kiến thức về lược đồ trở nên khó mở rộng.
+The heterogeneous graph attention network HAN [17] aggregates information from the neighbours along each meta-path and learns attention weights to combine the resulting representations. The input meta-paths decide which products can exchange information during learning. A path through categories may give enough neighbours to the products of one group but very few to those of another. Choosing a meta-path set therefore has to weigh the meaning of each relation, the coverage of products and the way the model uses the neighbours it receives. As the number of relation types and the path length grow, checking each candidate set with knowledge of the schema becomes hard to scale.
 
 ::p1a
-LMSPS [9] cung cấp cơ chế tìm kiếm lũy tiến, cho phép thu hẹp dần tập ứng viên trong quá trình học. Phương pháp ban đầu được xây dựng cho bài toán phân loại nút. Khi áp dụng vào gợi ý sản phẩm, mục tiêu tìm kiếm cần phản ánh khả năng xếp hạng sản phẩm theo từng người dùng. Việc xây dựng đặc trưng cũng cần loại trừ khả năng đường đi trên đồ thị làm lộ chính tương tác đang được dự đoán. Ngoài ra, điểm xác thực của mạng tìm kiếm và chất lượng gợi ý sau khi tích hợp vào HAN có thể khác nhau, do mạng tìm kiếm và HAN tổng hợp thông tin lân cận theo những cơ chế khác nhau. Điều này đặt ra câu hỏi nghiên cứu: **ở cùng số lượng meta-path, các tập do LMSPS lựa chọn ảnh hưởng thế nào đến chất lượng gợi ý của HAN và chi phí tìm kiếm là bao nhiêu?**
+LMSPS [9] offers a progressive search that narrows the set of candidates step by step during training. It was built for node classification. For product recommendation, the search objective has to reflect how well the products are ranked for each user. Building the features must also rule out graph paths that reveal the very interaction being predicted. In addition, the validation score of the search network and the quality of the recommendations after the paths go into HAN may differ, because the search network and HAN aggregate neighbourhood information in different ways. This raises the research question: **at the same number of meta-paths, how do the sets that LMSPS selects affect the recommendation quality of HAN, and what does the search cost?**
 
 ::p1a
-Bài báo đề xuất **HAN + LMSPS**, một quy trình gồm hai giai đoạn. Trước hết, LMSPS được điều chỉnh cho dự đoán liên kết người dùng–sản phẩm, sử dụng hàm mất mát xếp hạng và tổng hợp kết quả qua nhiều lần tìm kiếm. Sau đó, HAN sử dụng các meta-path đã chọn để học biểu diễn sản phẩm và xếp hạng. Nghiên cứu cũng triển khai **metapath2vec + LMSPS** để khảo sát kết quả khi cùng một tập meta-path được sử dụng cho mô hình học biểu diễn bằng bước đi ngẫu nhiên.
+We propose **HAN + LMSPS**, a two-stage pipeline. First, LMSPS is adapted to user–product link prediction with a ranking loss, and its results are combined over many search runs. Then HAN uses the selected meta-paths to learn product representations and rank the products. We also build **metapath2vec + LMSPS** to examine the results when the same meta-path sets are used by a model that learns representations from random walks. The contributions of this paper are as follows:
+
+::bulletitem
+LMSPS adapted to user–product link prediction, with a ranking loss and controls that keep graph paths from revealing the edges being predicted (Section 4.2).
+
+::bulletitem
+A rule that combines many search runs into one meta-path set for each set size (Section 4.3).
+
+::bulletitem
+A same-size protocol that compares HAN + LMSPS with HAN and metapath2vec + LMSPS with metapath2vec, with three seeds per set and both sampled and full ranking (Sections 5 and 6). Together with the adapted pipeline, this protocol is a baseline that future meta-path search methods for recommendation can be compared against.
 
 ::heading1
-Công trình liên quan
+Related Work
 
 ::p1a
-Các nghiên cứu về gợi ý trên đồ thị không đồng nhất khai thác nhiều kiểu quan hệ để biểu diễn sự liên quan giữa người dùng và sản phẩm. MCRec [4] sử dụng cơ chế đồng chú ý để khai thác ngữ cảnh do meta-path cung cấp khi ước lượng mức độ phù hợp của một cặp người dùng–sản phẩm. HGRec, FHRec và AMERec [13, 16, 19] cũng kết hợp tín hiệu từ nhiều chuỗi quan hệ trong đồ thị không đồng nhất. Các công trình này cho thấy meta-path có thể đưa những tín hiệu như đồng đánh giá hoặc cùng danh mục vào quá trình học biểu diễn phục vụ gợi ý.
+Recommendation on heterogeneous graphs uses many relation types to represent how users and products are related. MCRec [4] weighs the meta-path-based context of each user–product pair with co-attention when it estimates how well the pair matches. HGRec, FHRec and AMERec [13, 16, 19] learn one embedding per meta-path and fuse the embeddings with attention. These works show that meta-paths can bring signals such as co-reviews or shared categories into representation learning for recommendation.
 
 ::p1a
-HAN [17] khai thác một tập meta-path thông qua hai cấp chú ý. Chú ý cấp nút xác định mức đóng góp của các láng giềng trong đồ thị tương ứng với từng meta-path. Chú ý cấp ngữ nghĩa kết hợp các biểu diễn thu được từ những meta-path khác nhau. Metapath2vec [2] sử dụng meta-path để quy định thứ tự kiểu nút trong các bước đi ngẫu nhiên, sau đó học biểu diễn nút từ các chuỗi sinh ra bằng mô hình skip-gram. Do hai mô hình sử dụng meta-path theo những cách khác nhau, cùng một tập meta-path có thể cho kết quả gợi ý khác nhau. Đây là cơ sở để nghiên cứu đánh giá các tập do LMSPS chọn trên cả HAN và metapath2vec.
+HAN [17] uses a set of meta-paths through two levels of attention. Node-level attention sets how much each neighbour contributes in the graph of each meta-path. Semantic-level attention combines the representations obtained from the different meta-paths. In metapath2vec [2], meta-paths fix the order of node types in random walks, and a skip-gram model learns node representations from the walks. Because the two models use meta-paths in different ways, the same meta-path set can give different recommendation results. This is why we evaluate the sets that LMSPS selects in both HAN and metapath2vec.
 
 ::p1a
-Việc phát hiện meta-path tự động đã được tiếp cận theo nhiều hướng. Các phương pháp truy vấn tìm những meta-path phù hợp giữa các nút đầu cuối cho trước [20]. Các hướng khác dùng thuật toán tiến hóa để tìm kiếm cấu trúc meta [3], học tăng cường để xây dựng tập meta-path [14] hoặc tìm kiếm khả vi để dùng chung tham số giữa các ứng viên [1, 10]. LMSPS [9] áp dụng cơ chế lấy mẫu lũy tiến để thu hẹp dần không gian ứng viên. Kết quả trong công trình gốc tập trung vào phân loại nút, trong khi gợi ý sản phẩm yêu cầu xếp hạng các sản phẩm ứng viên cho từng người dùng.
+Automatic meta-path discovery has been approached in several ways. Query-based methods find the *k* best meta-paths that connect two given nodes [20]. Other methods search for meta-structures with a genetic algorithm [3], build meta-path sets with reinforcement learning [14] or share parameters among the candidates in a differentiable search [1, 10]. LMSPS [9] narrows the candidate space step by step with progressive sampling. The results of the original work focus on node classification, while product recommendation needs a ranking of the candidate products for each user.
 
 ::p1a
-Từ đó, nghiên cứu này điều chỉnh LMSPS cho dự đoán liên kết người dùng–sản phẩm và đánh giá các tập meta-path thu được bằng chính mô hình gợi ý ở giai đoạn sau. Các so sánh **HAN với HAN + LMSPS** và **metapath2vec với metapath2vec + LMSPS** được thực hiện ở cùng số lượng meta-path để đánh giá tác động của lựa chọn tự động trong từng mô hình. Hai giao thức Hit@10 lấy mẫu và Hit@10 toàn bộ được sử dụng vì cách xác định tập ứng viên xếp hạng có thể ảnh hưởng đến kết quả so sánh [7].
+Building on this, we adapt LMSPS to user–product link prediction and judge the resulting meta-path sets with the recommendation model of the second stage. The comparisons **HAN versus HAN + LMSPS** and **metapath2vec versus metapath2vec + LMSPS** use the same number of meta-paths on both sides, so that the effect of automatic selection is measured within each model. Both sampled and full-ranking Hit@10 are reported, because sampled metrics can order models differently from a full ranking [7].
 
 ::heading1
 Dữ liệu và phát biểu bài toán

@@ -26,8 +26,9 @@ next "::" line, are joined with single spaces. Keys:
 
 Inline markup inside text and table cells:
     **bold**  *italic*  ***bold italic***  ^{superscript}  _{subscript}  \\t (tab)
-    {v:key}   a number from the numbers files, as written there
-    {vt:key}  the same without trailing zeros after the decimal point (3.0 -> 3)
+    {v:key}   a number from the numbers files, as written there (a leading '-' prints as the
+              minus sign −, as LaTeX sets it)
+    {vt:key}  the same without trailing zeros after the decimal point (3.0 -> 3), like \\valt
     \\*  \\^  \\_  \\{  \\}  \\|  \\\\   literal characters
 Table rows are cells separated by " | "; one row per line, one cell per template cell.
 """
@@ -45,18 +46,19 @@ def load_numbers(paths):
             for key, raw in SETVAL.findall(fh.read()):
                 v = re.sub(r'\\ensuremath\{|\\detokenize\{|\$|\\,', '', raw)
                 v = v.replace('}', '').replace('{', '').strip()
+                # a negative number prints with a minus sign, as LaTeX sets it in math mode
+                v = re.sub(r'^-(?=\d)', '\u2212', v)
                 vals[key] = v
     return vals
 
 
-def trim(value):
-    """'3.0' -> '3', '0.010' -> '0.01'; works with either decimal mark."""
-    m = re.fullmatch(r'(-?[\d.,]*?)([.,])(\d+)', value)
-    if not m:
-        return value
-    head, mark, frac = m.groups()
-    frac = frac.rstrip('0')
-    return head + (mark + frac if frac else '')
+def trim(value, mark='.'):
+    """The value without trailing zeros after the decimal mark, as paper_v2's \\valt does:
+    '3.0' -> '3', '0.010' -> '0.01'. Only `mark` counts as a decimal mark, so a thousands
+    separator ('48,880' in English) is left alone."""
+    m = re.escape(mark)
+    value = re.sub(m + r'([0-9]*[1-9])0+$', lambda g: mark + g.group(1), value)
+    return re.sub(m + r'0+$', '', value)
 
 
 def parse_source(text):
