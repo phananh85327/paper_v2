@@ -524,7 +524,20 @@ between two commas in the visible text.
         paths in \code{cCat}, the colour that was \code{cRandom}. Figure~1's tolerance drops its trailing
         zero. Table~1 needed no change. The random-draw table \code{t3b\_random.tex} and Figure~S1's
         colour stay until E4, since only the supplementary document uses them.
-  \item \textbf{The supplementary document}.
+  \item \textbf{The supplementary document} (done 22 December). Section~E holds the settings, the GAT
+        paragraph that left the paper's method and the two manual sets left out (M1 and M4, with their
+        seed-1 results). Section~F reports the 12 sets as means over three seeds (user groups, more
+        paths, path weights, HAN against metapath2vec, the control run without random draws). Section~G
+        names the two commits without branches, says that the training code has not changed since the
+        first runs and how seeds 2 and 3 of the other sets were run, and names
+        \code{tools/make\_v3\_vals.py}. Section~H uses the gains of the 12 sets. Tables S4 and S5 give
+        the 12 sets, Table S7 has no random column, Table S3 drops the popularity model and gives three
+        seeds for every run, and Figure~S1 has no random box. The random-draw table
+        \code{t3b\_random.tex} is deleted and the supplement's colour is \code{cCat}. Two changes reach
+        the paper and the supplement alike: two runs rank the sets they share \emph{fairly} alike (the
+        Vietnamese review of 5.1 and 5.2, missed in E1), and in Section~C a training edge must not leak
+        into the features used to predict it. Not mirrored, as they only concern Vietnamese: dropping
+        \emph{song sinh} (twin products stays) and most of the \emph{nó} changes.
   \item \textbf{Final checks}: keys against the Vietnamese version, clean builds, a marked copy.
 \end{enumerate}
 

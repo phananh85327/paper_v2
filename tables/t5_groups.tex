@@ -1,11 +1,16 @@
-% t5_groups.tex -- T5 of the plan: every model, overall and by the user's number of training edges
-% (results.csv and the run logs, via numbers.tex).
+% t5_groups.tex -- T5 of the plan: both models with and without LMSPS, overall and by the user's number
+% of training edges. 22 December 2026 (part E4, mirroring paper_v2_vn): rewritten for the 12-set
+% design. Each row is the mean of the sets of one side and size, each set the mean of its three seeds
+% (numbers_v3.tex, from results.csv and the run logs); GAT is the mean of its three seeds. The
+% test-edge counts of the groups come from numbers.tex.
+\newcommand{\grouprow}[4]{#1 & \val{v3-#2-#3-hit-mean-#4} & \val{v3-#2-#3-fhit-mean-#4}
+  & \val{v3-#2-#3-hit-d1-#4} & \val{v3-#2-#3-hit-d2-#4} & \val{v3-#2-#3-hit-d3-#4} \\}
 \begin{widetable}[htbp]
   \centering
   \small
-  \caption{All models, overall and by the user's number of training edges: test Hit@10, mean
-    over the seeds run. GAT, the manual sets and \code{a1} ran with 3 seeds. HAN's validation pick
-    (a random draw) and popularity ran with 1 seed. The group sizes are numbers of test edges.}
+  \caption{By the user's number of training edges: test Hit@10. Each row is the mean of the sets of
+    the same way and size, each set a mean over \val{v3-seeds} seeds. GAT: mean of \val{v3-seeds}
+    seeds. The user groups give sampled Hit@10. The group sizes are numbers of test edges.}
   \label{tab:groups}
   \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
     \toprule
@@ -14,20 +19,18 @@
     Model and set & Sampled & Full & 1--5 & 6--20 & 21 or more \\
     & & & (\val{testdeg-d1}) & (\val{testdeg-d2}) & (\val{testdeg-d3}) \\
     \midrule
-    GAT, no meta-paths & \val{gat-hit-mean} & \val{gat-fhit-mean} & \val{gat-hit-d1}
-      & \val{gat-hit-d2} & \val{gat-hit-d3} \\
-    HAN, validation pick (6 paths, draw 2) & \val{han-r6d2-hit-s1} & \val{han-r6d2-fhit-s1}
-      & \val{han-r6d2-hit-d1} & \val{han-r6d2-hit-d2} & \val{han-r6d2-hit-d3} \\
-    HAN, M6 & \val{han-m6-hit-mean} & \val{han-m6-fhit-mean} & \val{han-m6-hit-d1}
-      & \val{han-m6-hit-d2} & \val{han-m6-hit-d3} \\
-    HAN, \code{a1}, 6 paths & \val{han-f6a1-hit-mean} & \val{han-f6a1-fhit-mean}
-      & \val{han-f6a1-hit-d1} & \val{han-f6a1-hit-d2} & \val{han-f6a1-hit-d3} \\
-    metapath2vec, M5 (validation pick) & \val{mtv-m5-hit-mean} & \val{mtv-m5-fhit-mean}
-      & \val{mtv-m5-hit-d1} & \val{mtv-m5-hit-d2} & \val{mtv-m5-hit-d3} \\
-    metapath2vec, \code{a1}, 4 paths & \val{mtv-f4a1-hit-mean} & \val{mtv-f4a1-fhit-mean}
-      & \val{mtv-f4a1-hit-d1} & \val{mtv-f4a1-hit-d2} & \val{mtv-f4a1-hit-d3} \\
-    Popularity & \val{pop-hit} & \val{pop-fhit} & \val{pop-hit-d1} & \val{pop-hit-d2}
-      & \val{pop-hit-d3} \\
+    \grouprow{HAN, 4 paths (M5, M7, M8)}{han}{4}{man}
+    \grouprow{HAN+LMSPS, 4 paths (\code{a1}, \code{a2}, \code{c})}{han}{4}{srch}
+    \grouprow{HAN, 6 paths (M6)}{han}{6}{man}
+    \grouprow{HAN+LMSPS, 6 paths (\code{a1}, \code{a2}, \code{c})}{han}{6}{srch}
+    \midrule
+    \grouprow{metapath2vec, 4 paths (M5, M7, M8)}{mtv}{4}{man}
+    \grouprow{metapath2vec+LMSPS, 4 paths (\code{a1}, \code{a2}, \code{c})}{mtv}{4}{srch}
+    \grouprow{metapath2vec, 6 paths (M6)}{mtv}{6}{man}
+    \grouprow{metapath2vec+LMSPS, 6 paths (\code{a1}, \code{a2}, \code{c})}{mtv}{6}{srch}
+    \midrule
+    GAT, no meta-paths & \val{gat-hit-mean} & \val{gat-fhit-mean} & \val{v3-gat-hit-d1}
+      & \val{v3-gat-hit-d2} & \val{v3-gat-hit-d3} \\
     \bottomrule
   \end{tabular*}
 \end{widetable}

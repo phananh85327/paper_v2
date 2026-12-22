@@ -68,8 +68,8 @@ of each size produce \val{search-winners-4} and \val{search-winners-6} different
 size, with seeds 1 to \val{search-runs} on the same data and split, and take one decision from all
 the runs.
 
-\paragraph{Averaged scores.} The runs score different sets because their final pools differ, but
-they rank the sets they share alike (median Spearman correlation \val{search-agree-4} for four paths
+\paragraph{Averaged scores.} The runs score different sets because their final pools differ. Even
+so, two runs rank the sets they both score fairly alike (median Spearman correlation \val{search-agree-4} for four paths
 and \val{search-agree-6} for six). We fit the validation loss of set $s$ in run $r$ as $a_r + b_s$
 by least squares and compare the \val{search-avg-sets-4} and \val{search-avg-sets-6} sets scored in
 at least five runs. We then apply a one-standard-error rule: the sets whose $b_s$ lies within one

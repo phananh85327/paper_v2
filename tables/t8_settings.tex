@@ -27,7 +27,7 @@
       features from \val{search-folds} versions, each built without one quarter of the training
       edges \\
     Scoring & every set once without Gumbel noise, by validation BPR against the
-      \val{split-negatives} fixed negatives. Tie group within $\delta = \val{search-delta}$ \\
+      \val{split-negatives} fixed negatives. Tie group within $\delta = \valt{search-delta}$ \\
     Runs & \val{search-runs} per set size, seeds 1 to \val{search-runs}. Deterministic GPU
       kernels. Propagated features kept in 16-bit floats on the CPU \\
     \midrule
@@ -72,16 +72,12 @@
     Stopping & as HAN, at most \val{gat-cap} epochs. Seed~\val{gat-rerun-seed} reached that cap
       and was rerun with \val{gat-rerun-cap}, stopping at epoch \val{gat-rerun-stop} \\
     \midrule
-    \multicolumn{2}{@{}l}{\emph{Popularity}} \\
-    Score & the product's number of training users, ties broken at random. One ranking for
-      every user \\
-    \midrule
     \multicolumn{2}{@{}l}{\emph{Evaluation}} \\
     Split & 80/10/10 at random, split seed~\val{split-seed}, \val{split-negatives} negatives per
       validation and test edge, sampled once \\
     Metrics & sampled Hit@10 (fixed in advance) and NDCG@10. On full ranking, Hit@10 and NDCG@10
       per edge and Recall@20 per user \\
-    Seeds & 1 to 3 for the main comparison and GAT, 1 for the other sets \\
+    Seeds & 1 to \val{v3-seeds} for every run: all \val{v3-nsets} sets in HAN and metapath2vec, and GAT \\
     \bottomrule
   \end{tabularx}
 \end{widetable}

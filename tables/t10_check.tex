@@ -1,25 +1,20 @@
 % t10_check.tex -- the control run of 12 December 2026 (paper, end of Section 7.4; supplement, Full
 % results): HAN at seed 1 with PCP in place of PPCCPP in a1. Values from numbers_check.tex
-% (tools/make_check_vals.py) and numbers.tex.
+% (tools/make_check_vals.py) and numbers.tex. 22 December 2026 (part E4): no column of random draws.
 \begin{table}[htbp]
   \centering
   \small
   \caption{The control run: HAN's test Hit@10 at seed~1 with \code{PCP} in place of \code{PPCCPP}
-    in \code{a1}. Manual: M5 at four paths and M6 at six. Random: the range of the five draws of
-    that size.}
+    in \code{a1}. Manual: M5 at four paths and M6 at six, also at seed~1.}
   \label{tab:check}
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
     \toprule
-    Paths & Ranking & \code{a1} & Swapped & Manual & Random \\
+    Paths & Ranking & \code{a1} & Swapped & Manual \\
     \midrule
-    4 & Sampled & \val{chk-a1-4-hit} & \val{chk-f4-hit} & \val{chk-m5-hit}
-      & \val{chk-r4-min}--\val{chk-r4-max} \\
-    4 & Full & \val{han-f4a1-fhit-s1} & \val{chk-f4-fhit} & \val{han-m5-fhit-s1}
-      & \val{han-r4-fhit-min}--\val{han-r4-fhit-max} \\
-    6 & Sampled & \val{chk-a1-6-hit} & \val{chk-f6-hit} & \val{chk-m6-hit}
-      & \val{chk-r6-min}--\val{chk-r6-max} \\
-    6 & Full & \val{han-f6a1-fhit-s1} & \val{chk-f6-fhit} & \val{han-m6-fhit-s1}
-      & \val{han-r6-fhit-min}--\val{han-r6-fhit-max} \\
+    4 & Sampled & \val{chk-a1-4-hit} & \val{chk-f4-hit} & \val{chk-m5-hit} \\
+    4 & Full & \val{han-f4a1-fhit-s1} & \val{chk-f4-fhit} & \val{han-m5-fhit-s1} \\
+    6 & Sampled & \val{chk-a1-6-hit} & \val{chk-f6-hit} & \val{chk-m6-hit} \\
+    6 & Full & \val{han-f6a1-fhit-s1} & \val{chk-f6-fhit} & \val{han-m6-fhit-s1} \\
     \bottomrule
   \end{tabular*}
 \end{table}
