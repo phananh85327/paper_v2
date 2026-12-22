@@ -1,0 +1,20 @@
+% numbers_trim.tex -- \valt{key}: the value of \val{key} without trailing zeros after the decimal point
+% (0.010 -> 0.01; 73.0 -> 73; \ensuremath{-3.0} -> \ensuremath{-3}; 0.000 -> 0). Numbers without a
+% decimal point (48,883) are left alone. For numbers in running text and captions (as \valt in
+% ../paper_v2_vn, 21 December 2026, which does the same with LuaTeX). Table cells keep \val, so that
+% numbers compared in a column or a pair keep the same decimals. The numbers files are not changed.
+% Plain LaTeX (expl3), so it works with pdfLaTeX. Input it after the numbers files.
+\ExplSyntaxOn
+\tl_new:N \l__valt_tl
+\NewDocumentCommand { \valt } { m }
+  {
+    \cs_if_exist:cTF { val@#1 }
+      {
+        \tl_set_eq:Nc \l__valt_tl { val@#1 }
+        \regex_replace_once:nnN { \.([0-9]*[1-9])0+(\cE.)?\Z } { .\1\2 } \l__valt_tl
+        \regex_replace_once:nnN { \.0+(\cE.)?\Z } { \1 } \l__valt_tl
+        \tl_use:N \l__valt_tl
+      }
+      { \val {#1} }
+  }
+\ExplSyntaxOff

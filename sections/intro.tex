@@ -3,7 +3,11 @@
 % L10): the three reasons as sentences, the question against manual design, two ways with random
 % draws as the control, a verdict that depends on the context, and no sentence on cleaning the
 % data, since the first contribution gives it. The claims stay within the full version's, and every
-% number is \val{} from numbers.tex.
+% number is \val{} from numbers.tex or numbers_v3.tex. 22 December 2026 (part E1, mirroring
+% paper_v2_vn): the 12-set design, with no random draws, popularity model or GAT in the main text, so
+% two reasons instead of three; the third paragraph drops the search runs, seeds and metric (in the
+% abstract and Sections 5 and 6) and the paragraph of results keeps only its first sentence; the
+% manual sets are described by their principles; its two limitations are in the conclusion.
 \section{Introduction}
 \label{sec:intro}
 
@@ -17,52 +21,34 @@ matters: the performance of meta-path-based recommenders is ``highly sensitive t
 they use'' \citep{ning2022automatic}.
 
 The paths are usually chosen by hand, which takes expert knowledge and does not carry over from
-one dataset to the next \citep[][App.~D]{han2020genetic,li2024longrange}, and automatic discovery
-aims to take this choice over (Section~\ref{sec:related}). LMSPS \citep{li2024longrange}, a one-shot
-search over a large space of candidate paths, reports that its searched paths raise HAN's Micro-F1
-by \val{lmsps-t4-gain-min} to \val{lmsps-t4-gain-max} points on four node-classification datasets
+one dataset to the next \citep{han2020genetic,li2024longrange}, and automatic discovery aims to
+take this choice over (Section~\ref{sec:related}). LMSPS \citep{li2024longrange}, a one-shot search
+over a large space of candidate paths, reports that its searched paths raise HAN's Micro-F1 by
+\val{lmsps-t4-gain-min} to \val{lmsps-t4-gain-max} points on four node-classification datasets
 \citep[Table~4]{li2024longrange}. To our knowledge, whether they also help HAN as a recommender has
-not been tested, and the answer is not obvious for three reasons. First, LMSPS judges paths with its
+not been tested, and the answer is not obvious for two reasons. First, LMSPS judges paths with its
 own search network rather than with HAN, so the best paths for that network need not be the best for
-HAN. Second, studies of neural architecture search found that searches often do no better than
-random choices \citep{li2019random,yu2020evaluating}. Third, the search costs GPU hours that a
-hand design does not need.
+HAN. Second, the search costs GPU hours that a hand design does not need.
 
 We therefore ask: \emph{compared with manual design, is meta-path search worth its cost for
-HAN-based product recommendation?} On Amazon-Meta \citep{leskovec2007viral}, we compare two ways of
-choosing HAN's meta-paths from the same \val{search-cands} candidates. The first is by hand, with
-sets designed with AI assistance from stated principles and fixed before any result. The second is
-search by LMSPS, adapted to user--product link prediction and run \val{search-runs} times per set
-size, since one run cannot rank its best sets. To see how much the choice of paths matters, we use
-random draws from the same candidates as the control. Every set is trained in HAN and metapath2vec
-\citep{dong2017metapath2vec} and tested on the same held-out edges. The main metric is sampled
-Hit@10 (fixed in advance), with full ranking as a check. Popularity and a type-blind GAT serve as
-baselines.
-
-On this schema the answer depends on the context, since the searched sets come fairly close to the
-manual ones. On the metric fixed in advance, they trail the manual sets by \val{han-4-hit-relabs}\%
-and \val{han-6-hit-relabs}\% in HAN at four and six paths (\val{han-4-hit-pt} and
-\val{han-6-hit-pt}) and by \val{mtv-4-hit-relabs}\% and \val{mtv-6-hit-relabs}\% in metapath2vec. In
-HAN they tie on full ranking, after about \val{search-total-h} GPU hours of search. Manual design is
-therefore the better choice when an expert can design the paths in less time than the search takes,
-while search gives nearly equivalent sets when no expert is at hand. The searched sets lose mostly
-on books and music, the products their category paths cannot reach. The random control shows that
-the choice of paths matters little on this schema: in HAN, random draws do at least as well as both
-ways. GAT also beats both meta-path models. Two limits remain. First, with a shorter path-weight
-warm-up in HAN, the searched set beats the manual one at six paths in a check with a single seed
-(Section~\ref{sec:res-sensitivity}). Second, this small schema leaves untested the case that
-automatic search is meant for: schemas too large to design by hand or to sample at random.
+HAN-based product recommendation?} On the Amazon-Meta dataset \citep{leskovec2007viral}, we compare
+two ways of choosing meta-paths from the same \val{search-cands} candidates. The first is by hand,
+with sets designed from stated principles that mimic how an expert chooses meta-paths and fixed
+before any run. The second is search by LMSPS, adapted to user--product link prediction. We call HAN with a
+manual set HAN, and HAN with a set that LMSPS chose HAN+LMSPS. Each way has \val{v3-nsets-man} sets,
+and each set is trained in both HAN and metapath2vec \citep{dong2017metapath2vec}. On this schema
+the answer depends on the context, since the search's results come fairly close to manual design.
 
 Our contributions are:
 \begin{itemize}
-  \item A cleaned Amazon-Meta for link prediction, in which merging duplicate editions cuts the
-        test edges with a copy in training from \val{before-testleak-pct}\% to
-        \val{after-testleak-pct}\% (Section~\ref{sec:data}).
+  \item A cleaned version of the Amazon-Meta dataset for link prediction, in which merging duplicate
+        editions cuts the test edges with a copy in training from \valt{before-testleak-pct}\% to
+        \valt{after-testleak-pct}\% (Section~\ref{sec:data}).
   \item LMSPS adapted to link prediction with leakage controls, and a way to combine many search
         runs into one decision (Section~\ref{sec:method}).
-  \item A controlled comparison of searched and manual path sets in HAN and metapath2vec, with
-        random draws as the control and with the sets and the main metric fixed in advance
-        (Sections~\ref{sec:setup} and~\ref{sec:results}).
+  \item A controlled comparison of HAN with HAN+LMSPS and of metapath2vec with
+        metapath2vec+\allowbreak LMSPS, with the sets and the main metric fixed in advance and every
+        set trained with \val{v3-seeds} seeds (Sections~\ref{sec:setup} and~\ref{sec:results}).
   \item A cost--performance view of search against manual design, with path-level evidence for
         where the searched sets lose (Section~\ref{sec:results}).
 \end{itemize}

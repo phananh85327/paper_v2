@@ -485,4 +485,31 @@ the two versions use the same numbers, citations and cross-references in every f
 visible text has no semicolon. Both documents build with 0 warnings and no overfull or underfull
 box: the paper has 9 pages, with the main text ending about 7.9 pages in, and the supplement 6.
 
+\section{The 12-set design (E1--E5, from 22 December 2026)}\label{sec:e}
+
+From 20 to 21 December 2026 the Vietnamese version (\code{paper_v2_vn}, branch \code{claude/v3-12-sets},
+commit 07d41b8) moved to the 12-set design: six manual sets (M2, M3, M5--M8) against six LMSPS sets
+(\code{a1}, \code{a2} and \code{c} with four and six paths), three seeds each, compared by their
+Hit@10 scores, with no random draws, popularity model or GAT in the main text. The author then
+reviewed it in full. Parts E1--E5 bring the result into this version on the branch
+\code{claude/v3-12-sets}: the content follows the Vietnamese text, the wording stays this version's
+where the content did not change, and Vietnamese-only edits (commas, the word \emph{nó}, the glossary's
+terms) do not carry over. This version's own rules still hold: no semicolons and no short asides
+between two commas in the visible text.
+\begin{enumerate}[label=E\arabic*]
+  \item \textbf{Foundation and Sections 1--5} (done 22 December). \code{numbers_v3.tex} and
+        \code{figures/v3/} from \code{tools/make_v3_vals.py} (copied from the Vietnamese folder, run with
+        \code{--lang en --selftest}); \code{numbers_trim.tex} gives \verb|\valt| (no trailing zeros in
+        running text) in expl3, since this version builds with pdfLaTeX; no running heads; the subtitle
+        says ``the Amazon-Meta Dataset''. The abstract, introduction, related work, data and method follow
+        the Vietnamese text: two reasons in the introduction, the manual sets described by their
+        principles, the reasons for two six-path sets (5.2), Figure~1 after the vote paragraph, the
+        names HAN+LMSPS and metapath2vec+LMSPS, no GAT paragraph and no link to the original LMSPS code.
+        Section~3 needed no change.
+  \item \textbf{Sections 6--8 and the statements}: setup, results 7.1--7.6, conclusion, code and data.
+  \item \textbf{The paper's tables and figures} for the 12 sets.
+  \item \textbf{The supplementary document}.
+  \item \textbf{Final checks}: keys against the Vietnamese version, clean builds, a marked copy.
+\end{enumerate}
+
 \end{document}

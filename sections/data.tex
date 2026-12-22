@@ -3,11 +3,13 @@
 % ancestor) are in the appendix section on the data (appendix.tex), which becomes the supplementary
 % document in B5. B2 (25 November) brought in the reviewed Vietnamese version (paper_v2_vn, L10):
 % the McAuley data page as the source of the quotation, a footnote here, no appendix pointers, and
-% the features as the author described them. Every number is \val{} from numbers.tex.
+% the features as the author described them. Every number is \val{} from numbers.tex. 22 December
+% 2026 (part E1, mirroring paper_v2_vn): the dataset is named in full, the leak percentages drop their
+% trailing zeros (\valt), and the PCCCP sentence says plainly why it leaves no product alone.
 \section{Data}
 \label{sec:data}
 
-Amazon-Meta\footnote{\url{https://snap.stanford.edu/data/amazon-meta.html}}
+The Amazon-Meta dataset\footnote{\url{https://snap.stanford.edu/data/amazon-meta.html}}
 \citep{leskovec2007viral} is a crawl of Amazon's product pages from the summer of 2006, with
 \val{raw-records} product records for books, music CDs, DVDs and VHS videos, \val{raw-reviews}
 review lines and \val{raw-categories} categories. A record gives a product's title and group, the
@@ -23,7 +25,7 @@ under several products: the DVD and the VHS of one film share \val{example-share
 under another product. A filter that only removes repeated (customer, product) pairs keeps these
 copies. In the data built that way (Table~\ref{tab:data}, \emph{before}),
 \val{before-clustered-pct}\% of the products sit in \val{before-clusters} clusters of editions, and
-\val{before-valleak-pct}\% of the validation edges and \val{before-testleak-pct}\% of the test edges
+\val{before-valleak-pct}\% of the validation edges and \valt{before-testleak-pct}\% of the test edges
 have a copy in training: the same customer reviewing another edition of the same work. The copy
 reveals the held-out edge. Such leakage leads to overestimated performance
 \citep[\S3.3]{kaufman2012leakage}: a model can score well by finding copies instead of learning
@@ -39,7 +41,7 @@ The later Amazon review data of \citet{mcauley2015image} have the same kind of d
 ``mainly due to near-identical products whose reviews Amazon merges, e.g.\ VHS and DVD versions of
 the same movie'',\footnote{Quoted from the data page
 \url{https://cseweb.ucsd.edu/~jmcauley/datasets/amazon/links.html} (read on 5 November 2026).} and
-come with de-duplicated files. To our knowledge, no such step has been reported for Amazon-Meta.
+come with de-duplicated files. To our knowledge, no such step has been reported for the Amazon-Meta dataset.
 
 \paragraph{Other steps.} We drop every customer account with at least
 \val{rule-placeholder-repeats} reviews on a single product (\val{placeholder-ids} accounts,
@@ -55,7 +57,7 @@ rule so that it counts only distinct interactions.
 
 \paragraph{The effect.} Merging and the account rule shrink the graph from \val{before-edges} to
 \val{after-edges} user--product edges and cut the test edges with a copy in training from
-\val{before-testleak-pct}\% to \val{after-testleak-pct}\% (Table~\ref{tab:data}). A second check, for
+\valt{before-testleak-pct}\% to \valt{after-testleak-pct}\% (Table~\ref{tab:data}). A second check, for
 products with exactly the same set of reviewers, finds \val{twin-test} test edges with such a twin
 in training. Leaving them out changes no run's test Hit@10 by more than \val{twin-maxdiff}.
 
@@ -75,8 +77,8 @@ books and \val{pccp-reach-music-pct}\% of the music. We call the six candidate p
 step \emph{near-empty}: \code{PCCP}, \code{PCCPP}, \code{PCCPPP}, \code{PCCPCP}, \code{PCCPUP} and
 \code{PPCCPP}. In HAN's graphs each leaves
 \val{empty-isolated-min-pct}--\val{empty-isolated-max-pct}\% of the products without a neighbour,
-while \code{PCCCP} (which reaches sibling categories through their parent) leaves
-\val{pcccp-graph-isolated}. Books and music make up \val{group-bookmusic-pct}\% of the products and
+while for \code{PCCCP} the number is \val{pcccp-graph-isolated} because it goes up to the parent
+category and down to the sibling categories. Books and music make up \val{group-bookmusic-pct}\% of the products and
 \val{test-bookmusic-pct}\% of the test edges, so these paths come back in Section~\ref{sec:results}.
 
 \paragraph{The split.} We split the \val{after-edges} user--product edges once at random into
