@@ -342,7 +342,10 @@ def main():
     drop_unused_images(doc)
     set_properties(doc, blocks, numbers)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    doc.save(args.out)
+    try:
+        doc.save(args.out)
+    except PermissionError:
+        sys.exit(f'{args.out} is open in another program. Close it and build again.')
     print(f'{args.out}: {len(blocks)} blocks')
 
 

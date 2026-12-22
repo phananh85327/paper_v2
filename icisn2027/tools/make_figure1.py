@@ -8,7 +8,7 @@ outlines, so no font is needed to show the figure. The two counts come from the 
 
     python icisn2027/tools/make_figure1.py --numbers numbers.tex numbers_check.tex numbers_v3.tex
 
-Needs fonttools and Pillow, and the Liberation Sans fonts. Only needed when the figure changes:
+Needs fonttools and Pillow, and Liberation Sans or Arial. Only needed when the figure changes:
 build_docx.py uses the two files as they are.
 """
 
@@ -25,7 +25,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from docxsrc import load_numbers  # noqa: E402
 
-FONTS = '/usr/share/fonts/truetype/liberation/LiberationSans-{}.ttf'
+# Liberation Sans, or Arial, which has the same letter widths, on Windows and macOS
+FONTS = [('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'),
+         ('C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/arialbd.ttf'),
+         ('/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf')]
+FONT = next((pair for pair in FONTS if all(map(os.path.isfile, pair))), None)
 LINE, FILL, TEXT = '#283C52', '#F0F4F8', '#172535'
 WIDTH = 345.8           # the text width of the page (12.2 cm), in points
 TITLE, SMALL = 7.5, 7   # letter sizes in points; Springer asks for at least 6
@@ -40,7 +44,7 @@ class Canvas:
         self.k = DPI * OVER / 72
         self.im = Image.new('RGB', (round(width * self.k), round(height * self.k)), 'white')
         self.draw = ImageDraw.Draw(self.im)
-        self.fonts = {b: TTFont(FONTS.format('Bold' if b else 'Regular')) for b in (False, True)}
+        self.fonts = {b: TTFont(FONT[b]) for b in (False, True)}
 
     def text_width(self, text, size, bold=False):
         font = self.fonts[bold]
@@ -58,7 +62,7 @@ class Canvas:
             glyphs[name].draw(TransformPen(pen, (s, 0, 0, -s, x, baseline)))
             x += hmtx[name][0] * s
         self.svg.append(f'<path fill="{TEXT}" d="{pen.getCommands()}"/>')
-        face = ImageFont.truetype(FONTS.format('Bold' if bold else 'Regular'), round(size * self.k))
+        face = ImageFont.truetype(FONT[bold], round(size * self.k))
         self.draw.text((left * self.k, baseline * self.k), text, fill=TEXT, font=face, anchor='ls')
 
     def box(self, x, y, w, h, radius=3, line=0.9):
@@ -103,6 +107,8 @@ def main():
     ap.add_argument('--numbers', nargs='+', required=True)
     ap.add_argument('--out', default=os.path.join(HERE, '..', 'figures', 'fig1'), help='path without extension')
     args = ap.parse_args()
+    if not FONT:
+        sys.exit('Liberation Sans or Arial is needed to draw the figure')
     v = load_numbers(args.numbers)
 
     top, tall, low, gap = 14, 38, 28, 8                      # stage labels, box heights, gap of the models

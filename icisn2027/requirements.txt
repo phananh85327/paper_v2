@@ -1,0 +1,4 @@
+# to build the paper (make.py)
+python-docx>=1.1
+lxml>=4.9
+# only to draw Figure 1 again (tools/make_figure1.py): fonttools and Pillow

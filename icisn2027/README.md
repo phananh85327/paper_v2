@@ -12,36 +12,49 @@ equations. Figure 1 and the tables' rules, alignment and spacing follow Springer
 | `src/paper_vi.txt` | The teacher's text as a block source, written from the template by `docx_to_source.py`. |
 | `src/paper_en.txt` | The English paper, put into English block by block from the teacher's text. |
 | `figures/` | Figure 1 as `fig1.svg` and, for older programs, `fig1.png` (1200 dpi), both drawn by `make_figure1.py`. |
+| `make.py` | Builds everything with one command. `requirements.txt` lists the two Python packages it needs. |
 | `tools/` | The build and the checks (below); `compare_docx.py` checks two Word files element by element. |
 | `build/` | Generated `.docx` and `.pdf` files (not committed). |
 
-## Commands (run from the repository root)
+## Build it
 
-    python icisn2027/tools/build_docx.py icisn2027/src/paper_en.txt icisn2027/build/paper_en.docx \
-        --ties --numbers numbers.tex numbers_check.tex numbers_v3.tex
+You need Python 3.9 or later and git. The commands are the same on Windows, macOS and Linux (type
+`python3` where `python` is not found).
+
+    git clone -b main_ICISN2027 https://github.com/phananh85327/paper_v2.git
+    cd paper_v2
+    python -m pip install -r icisn2027/requirements.txt
+    python icisn2027/make.py
+
+`make.py` builds `icisn2027/build/paper_en.docx`, checks that every number in the text has a value,
+and makes the PDF:
+
+- **On Windows with Word**, Word itself makes the PDF, and the page count shown is Word's own.
+- **Elsewhere**, LibreOffice makes it. On Debian or Ubuntu, install these packages once:
+  `sudo apt-get install --no-install-recommends libreoffice-writer libreoffice-math hyphen-en-us`.
+  Without `libreoffice-math` the PDF shows no equations. Without `hyphen-en-us` the text runs about
+  13 lines longer than in Word.
+- **With neither**, the Word file is still built. Open it and save it as PDF.
+
+Close `paper_en.docx` and `paper_en.pdf` before building again, as Windows locks open files.
+
+## Single tools (run from the repository root)
+
+    python icisn2027/tools/build_docx.py icisn2027/src/paper_en.txt icisn2027/build/paper_en.docx --ties --numbers numbers.tex numbers_check.tex numbers_v3.tex
     python icisn2027/tools/to_pdf.py icisn2027/build/paper_en.docx
-    python icisn2027/tools/check_numbers.py icisn2027/src/paper_en.txt \
-        --numbers numbers.tex numbers_check.tex numbers_v3.tex
+    python icisn2027/tools/check_numbers.py icisn2027/src/paper_en.txt --numbers numbers.tex numbers_check.tex numbers_v3.tex
     python icisn2027/tools/progress.py icisn2027/src/paper_en.txt
 
 `build_docx.py` replaces the template's body block by block and sets the file's title and author from
 the source. With `--ties` it also keeps names and numbers such as "HAN + LMSPS", "*M* = 4" and
-"Table 2" on one line. `to_pdf.py` exports the result with LibreOffice to check pages and layout.
-`check_numbers.py` checks that every number placeholder exists and lists every number typed into
-the text with the values it matches.
-`progress.py` lists any block still in Vietnamese. `docx_to_source.py` writes a Word file as a
-block source, for a new version from the teacher.
+"Table 2" on one line. `check_numbers.py` checks that every number placeholder exists and lists every
+number typed into the text with the values it matches. `progress.py` lists any block still in
+Vietnamese. `docx_to_source.py` writes a Word file as a block source, for a new version from the
+teacher.
 
-Only when Figure 1 changes (needs `fonttools`, `Pillow` and the Liberation Sans fonts):
+Only when Figure 1 changes (needs `fonttools`, `Pillow`, and Liberation Sans or Arial):
 
     python icisn2027/tools/make_figure1.py --numbers numbers.tex numbers_check.tex numbers_v3.tex
-
-The build needs Python with `python-docx` and `lxml`, and LibreOffice for the PDF. On Debian or Ubuntu:
-
-    apt-get install --no-install-recommends libreoffice-writer libreoffice-math hyphen-en-us
-
-Without `libreoffice-math` the PDF shows no equations. Without `hyphen-en-us` LibreOffice does not
-hyphenate as Word does, and the text runs about 13 lines longer. Check the final page count in Word.
 
 ## Source format
 
