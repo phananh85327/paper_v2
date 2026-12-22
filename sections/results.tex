@@ -10,113 +10,137 @@
 % of 12 December (a1 with PCP in place of PPCCPP, seed 1) as the paragraph "A control run" at the
 % end of 7.4, with the share of random draws that hold a dense category path; their values are
 % \val{chk-...} from numbers_check.tex. The details are in the supplement's Full results.
+% 22 December 2026 (part E2, mirroring paper_v2_vn): the 12-set design. 7.1 compares the 12 sets by
+% their Hit@10 scores (the means of the groups, then the same-size pairs, full ranking and metapath2vec),
+% 7.2 is choosing by validation, 7.3 says the verdict per model, 7.4 ends with the reason the control
+% run does not change the main result and with Figure 3, and 7.5 compares HAN with metapath2vec and
+% says why their two rankings differ (correlations over the 12 sets). No random control or GAT.
+% Every number is \val{} from numbers.tex, numbers_check.tex or numbers_v3.tex.
 \section{Results}
 \label{sec:results}
 
-All numbers are test results unless stated otherwise.
+Unless stated otherwise, every number is a mean over \val{v3-seeds} seeds on the test data.
 
 \subsection{Searched against manual sets}
 \label{sec:res-main}
 
-On the metric fixed in advance, \code{a1} loses to the manual set of its size in both models
-(Table~\ref{tab:main}). In HAN it trails M5 by \val{han-4-hit-diffabs} (\val{han-4-hit-relabs}\%,
-\val{han-4-hit-pt}) and M6 by \val{han-6-hit-diffabs} (\val{han-6-hit-relabs}\%,
-\val{han-6-hit-pt}), \val{han-4-hit-sdx} and \val{han-6-hit-sdx} times the larger seed standard
-deviation. In metapath2vec the gaps are wider: \val{mtv-4-hit-diffabs} (\val{mtv-4-hit-relabs}\%)
-and \val{mtv-6-hit-diffabs} (\val{mtv-6-hit-relabs}\%). On full ranking HAN's sets tie
-(\val{han-4-fhit-pt} and \val{han-6-fhit-pt}). In metapath2vec, \code{a1} ties at four paths
-(\val{mtv-4-fhit-pt}) and loses at six (\val{mtv-6-fhit-pt}). In HAN the loss holds for \code{a2}
-and \code{c} too (Figure~\ref{fig:sets}) and in every user group (differences of
-\val{han-6-hit-d3-diff} to \val{han-4-hit-d1-diff}).
+\paragraph{All \val{v3-nsets} sets.} Table~\ref{tab:main} orders the \val{v3-nsets} sets by HAN's
+sampled Hit@10, and Figure~\ref{fig:sets} groups them by their number of paths. The means of the
+\val{v3-nsets-man} sets of each group are close: \val{v3-han-hit-mean-man} for HAN and
+\val{v3-han-hit-mean-srch} for HAN+LMSPS (\val{v3-han-hit-all-rel}\%). However, the number of paths weighs
+heavily in HAN: all \val{v3-han-6-nsets} sets with $M = 6$ paths score above every other set.
+The searched group has three sets with $M = 6$. The manual group has only one (M6), but it also has
+M2 and M3 with \val{v3-size-min} paths, which score below every other manual set
+(\val{v3-han-m2-hit-mean} and \val{v3-han-m3-hit-mean}). Each group's mean thus mixes the number of
+paths with the way they were chosen. The same-size comparison separates the two.
 
 \input{tables/t4_main}
 
-\subsection{The random control}
-\label{sec:res-random}
-
-To judge the gap between search and manual design against how much the choice of paths matters at
-all, Figure~\ref{fig:sets} places the searched and the manual sets among all 24, with the random
-draws as the control. Of the eight sets of each size drawn from the same \val{search-cands}
-candidates (three searched and five random), HAN puts the searched sets \val{han-4-pos-hit} at four
-paths and \val{han-6-pos-hit} at six, as validation BPR does. On full ranking they come
-\val{han-4-pos-fhit} at four paths and \val{han-6-pos-fhit} at six. The margins lie within seed
-noise: the best searched set reaches \val{han-f4c-hit-s1} at four paths and \val{han-f6a1-hit-s1}
-at six, against \val{han-r4-hit-min} and \val{han-r6-hit-min} for the weakest draws. So the places
-show that the search does not beat its own candidates, not that every draw beats it. The manual
-sets do about as well as an average draw: M5 reaches \val{han-m5-hit-mean} against a mean of
-\val{han-r4-hit-mean} for the four-path draws (range \val{han-r4-hit-min}--\val{han-r4-hit-max}),
-and M6 \val{han-m6-hit-mean} against \val{han-r6-hit-mean}
-(\val{han-r6-hit-min}--\val{han-r6-hit-max}).
+\paragraph{Same size.} On the metric fixed in advance, HAN+LMSPS trails HAN at both sizes. With
+$M = 4$, the three searched sets average \val{v3-han-4-hit-mean-srch} against
+\val{v3-han-4-hit-mean-man} for the three manual sets (\val{v3-han-4-hit-rel}\%). The manual set is
+higher in \val{v3-han-4-hit-wins-man} of the \val{v3-han-4-hit-pairs} pairs,
+\val{v3-han-4-hit-sig-man} of them at $p < 0.05$. The best searched set
+(\val{v3-han-4-hit-best-srch}) still scores below the weakest manual set
+(\val{v3-han-4-hit-worst-man}). With $M = 6$, M6 reaches \val{v3-han-m6-hit-mean} against a mean of
+\val{v3-han-6-hit-mean-srch} for the three searched sets (\valt{v3-han-6-hit-rel}\%). M6 is higher at
+$p < 0.05$ in \val{v3-han-6-hit-sig-man} of the \val{v3-han-6-hit-pairs} pairs. In every user group,
+HAN+LMSPS also trails same-size HAN (differences of \val{v3-han-4-hit-d3-gap} to
+\valt{v3-han-6-hit-d1-gap}), most for users with 1--5 training edges.
 
 \input{figures/f3_sets}
 
-The choice of paths thus moves HAN little: all \val{han-4-nsets} four-path sets lie within
-\val{han-4-span} Hit@10 of each other, and all \val{han-6-nsets} six-path sets within
-\val{han-6-span}. Choosing by validation works: over the 24 sets, validation BPR and test Hit@10
-have a Spearman correlation of \val{han-valtest-rho} (\val{han-valfull-rho} with full-ranking
-Hit@10). The validation pick is a random draw and reaches \val{han-r6d2-hit-s1}, which no other set
-beats on the metric fixed in advance. The cheapest choice is thus to draw a few sets and keep the
-one with the best validation score. In metapath2vec the comparison with chance is mixed: the
-searched sets come \val{mtv-4-pos-hit} of eight at four paths (above the average draw) but
-\val{mtv-6-pos-hit} at six (below it). The two models also prefer different sets: over the 23 sets
-with a path through users, their Hit@10 values have a Spearman correlation of only
-\val{han-mtv-rho}.
+\paragraph{Full ranking.} HAN+LMSPS comes out ahead on full ranking. The means of the
+\val{v3-nsets-man} sets of each group are \val{v3-han-fhit-mean-srch} for HAN+LMSPS against
+\val{v3-han-fhit-mean-man} for HAN (\val{v3-han-fhit-all-rel}\%), partly because M2 and M3 are the
+lowest of the \val{v3-nsets} sets (\val{v3-han-m2-fhit-mean} and \val{v3-han-m3-fhit-mean}). With
+$M = 4$, the searched sets average \val{v3-han-4-fhit-relabs}\% more than the manual ones
+(\val{v3-han-4-fhit-mean-srch} against \val{v3-han-4-fhit-mean-man}). Within that, \code{c} and
+\code{a2} score above every manual set of their size, while \code{a1} is the lowest of the
+\val{v3-han-4-nsets} sets. Only \val{v3-han-4-fhit-sig-srch} of the \val{v3-han-4-fhit-pairs} pairs
+reach $p < 0.05$, and both favour the searched set. With $M = 6$, the two groups are level
+(\val{v3-han-6-fhit-rel}\%, no pair at $p < 0.05$).
+
+\paragraph{metapath2vec.} On the metric fixed in advance, the means of the \val{v3-nsets-man} sets of
+each group are \val{v3-mtv-hit-mean-man} for metapath2vec against \val{v3-mtv-hit-mean-srch} for
+metapath2vec+\allowbreak LMSPS (\val{v3-mtv-hit-all-rel}\%). At the same size,
+metapath2vec+\allowbreak LMSPS trails metapath2vec by \val{v3-mtv-4-hit-relabs}\% with $M = 4$ and
+\valt{v3-mtv-6-hit-relabs}\% with $M = 6$. The manual set is higher in \val{v3-mtv-same-hit-wins-man}
+of the \val{v3-mtv-same-hit-pairs} same-size pairs, \val{v3-mtv-same-hit-sig-man} of them at
+$p < 0.05$. On full ranking, the means of the two groups are almost level (\val{v3-mtv-fhit-mean-man}
+for metapath2vec against \valt{v3-mtv-fhit-mean-srch}), but the two sizes go opposite ways. With
+$M = 4$, the searched sets are \val{v3-mtv-4-fhit-relabs}\% higher and win at $p < 0.05$ in
+\val{v3-mtv-4-fhit-sig-srch} of the \val{v3-mtv-4-fhit-pairs} pairs. With $M = 6$, they are
+\val{v3-mtv-6-fhit-relabs}\% lower, and M6 wins at $p < 0.05$ in \val{v3-mtv-6-fhit-sig-man} of the
+\val{v3-mtv-6-fhit-pairs} pairs. Section~\ref{sec:res-models} offers an explanation.
+
+\subsection{Choosing by validation}
+\label{sec:res-val}
+
+Every model is validated with the BPR loss on the validation edges (validation BPR), a choice fixed
+in advance like the main metric. Validation BPR is also a good guide to the main metric. Over the
+\val{v3-nsets} sets, mean validation BPR and test Hit@10 have a Spearman correlation of
+\val{v3-han-valtest-rho} in HAN and \val{v3-mtv-valtest-rho} in metapath2vec. The coefficients are
+negative because a lower BPR is better. With full-ranking Hit@10 they are weaker
+(\valt{v3-han-valfull-rho} and \val{v3-mtv-valfull-rho}). In both models the validation pick is a
+manual set (\val{v3-han-valpick-upper} in HAN and \val{v3-mtv-valpick-upper} in metapath2vec). It is
+also each model's set with the highest sampled Hit@10 (\val{v3-han-valpick-hit} and
+\valt{v3-mtv-valpick-hit}). Training a few candidate sets and keeping the one with the best
+validation BPR is therefore a reliable way to choose on this metric.
 
 \subsection{Cost against effectiveness}
 \label{sec:res-cost}
 
-The hand design used no GPU, and its time was not recorded either (Table~\ref{tab:cost}). Earlier
-work also describes this cost only in words \citep[][App.~D]{han2020genetic,li2024longrange}. LMSPS
-even leaves the time for hand design out of its efficiency comparison, together with its own search
-time \citep[App.~E.1]{li2024longrange}. The search's cost still gives us a yardstick: the
-\val{search-runs-total} search runs took about \val{search-total-h} GPU hours, not counting the time
-to adapt the code. Hand design is cheaper than the search as long as it takes less than this. We
-think this is plausible on a schema with only three node types, where the manual sets were designed
-from four principles in one session and the density checks took a few CPU minutes. Meanwhile, the
-search gives sets that trail the manual ones by \val{han-4-hit-relabs}\% and
-\val{han-6-hit-relabs}\% on the metric fixed in advance and only tie them on full ranking. On this
-schema the search's cost has therefore not bought HAN better results than hand design. The random
-control costs nothing and also does at least as well as both. On full ranking the random draws
-average at least as high, though with a wider spread (\val{han-r4-fhit-min}--\val{han-r4-fhit-max}
-and \val{han-r6-fhit-min}--\val{han-r6-fhit-max}).
+Hand design used no GPU (Table~\ref{tab:cost}). Earlier work also describes this cost only in words
+\citep{han2020genetic,li2024longrange}. LMSPS even leaves both the time for hand design and its own
+search time out of its efficiency comparison \citep{li2024longrange}. The search's cost still gives
+us a yardstick: the \val{search-runs-total} search runs took about \val{search-total-h} GPU hours,
+not counting the time to adapt the code. This yardstick depends on the hardware and other factors.
+At least with our setup, hand design is cheaper than the search as long as an expert does it in about
+this time or less. We think this is plausible on a schema with only three node types. Here the manual
+sets were designed from four principles in a few sessions, and most of the time went into building
+the principles themselves. The density checks took a few CPU minutes. Meanwhile, the search gives HAN
+sets that trail the manual sets of their size by \val{v3-han-4-hit-relabs}\% and
+\valt{v3-han-6-hit-relabs}\% on the metric fixed in advance. On full ranking they are only
+\val{v3-han-4-fhit-relabs}\% ahead with $M = 4$ and level with $M = 6$. In metapath2vec the gap on the
+metric fixed in advance is wider (\val{v3-mtv-4-hit-relabs}\% and \valt{v3-mtv-6-hit-relabs}\%). On
+full ranking, metapath2vec's searched sets are \val{v3-mtv-4-fhit-relabs}\% higher with $M = 4$ but
+\val{v3-mtv-6-fhit-relabs}\% lower with $M = 6$. On this schema the search's cost has therefore not
+bought better results than hand design on the metric fixed in advance, whether with HAN or with
+metapath2vec. The search's only clear advantage is with metapath2vec on full ranking at $M = 4$
+(\val{v3-mtv-4-fhit-sig-srch} of \val{v3-mtv-4-fhit-pairs} pairs at $p < 0.05$).
 
 \input{tables/t7_cost}
 
 \subsection{What HAN does with the paths}
 \label{sec:res-weights}
 
-Figure~\ref{fig:weights} compares the search's preference for each path with HAN's weight for it.
-The two agree on paths through users. \code{PUPUP} (which links products through two users) is in
-all \val{searched-with-pupup} searched sets and \code{PUPPUP} in \val{searched-with-puppup}. Both
-rank near the top of the search's candidates. HAN never drops them or \code{PUP} and weights all
-three above an equal share. They disagree on categories. Each searched set holds
-\val{searched-empty-min} to \val{searched-empty-max} near-empty category paths. The search ranks
-these high, but HAN keeps only one of them per set with a weight of \val{han-empty-kept-min} to
-\val{han-empty-kept-max} (\val{han-empty-kept-f4c} for \code{c} at four paths), so the six-path
-searched sets work like four-path sets. The dense category paths of the manual sets rank low in the
-search but get about an equal share or more in HAN (median \val{kind-cat-weight}). No searched set
-holds a category path that reaches most products.
-
-\input{figures/f4_weights}
-
-Among the sets of four and of six paths, that lack separates the searched sets from all the others.
-At both sizes, every set with a category path that reaches almost every product beats every set
-without one: \val{han-4-dense-min}--\val{han-4-dense-max} against
-\val{han-4-nodense-min}--\val{han-4-nodense-max} at four paths (the closest pair within seed noise)
-and \val{han-6-dense-min}--\val{han-6-dense-max} against \val{han-6-nodense-max} at six. Across the
-\val{pref-cand-n} sets drawn from the candidates, the more the search likes a set's paths, the
-worse HAN does with it: test Hit@10 and the paths' mean $\alpha$ rank (lower for a stronger
-preference) have a Spearman correlation of \val{pref-cand-rho} (\val{pref-cand-pt}). This relation
-rests on the searched sets: within the ten random draws alone, the coefficient is only
-\val{pref-random-rho} (\val{pref-random-pt}).
+Figure~\ref{fig:weights} compares the search's preference for each path with HAN's weight for it
+(seed~1). The two agree on paths through users. \code{PUPUP} (which links products through two users)
+is in all \val{searched-with-pupup} searched sets and \code{PUPPUP} in \val{searched-with-puppup}.
+Both rank near the top of the search's candidates. Over \val{v3-seeds} seeds, HAN drops none of the
+\val{v3-kind-users-uses-all} uses of paths through users, and with seed~1 it weights them above an
+equal share (median \val{v3-kind-users-weight}). The two disagree on categories. Each searched set
+holds \val{searched-empty-min} to \val{searched-empty-max} near-empty category paths that the search
+ranks high, but over \val{v3-seeds} seeds HAN drops \val{v3-kind-empty-dropped-all} of the
+\val{v3-kind-empty-uses-all} uses of these paths. With seed~1, HAN keeps only one near-empty path per
+set, with a weight of \val{han-empty-kept-min} to \val{han-empty-kept-max} (\val{han-empty-kept-f4c}
+for \code{c} at four paths), so the six-path searched sets work like four-path sets. The dense
+category paths of the manual sets rank low in the search but get about an equal share or more in HAN
+(median \val{v3-kind-cat-weight}). No searched set holds a dense category path, while
+\val{v3-man-dense-n} of the \val{v3-nsets-man} manual sets do (M3 uses consumer behaviour only). At the
+same size, every manual set has such a path and no searched set does. The main comparison therefore
+cannot separate the effect of the dense category paths from the other differences between the two
+groups.
 
 \paragraph{Where the loss sits.} A single step along the category hierarchy (\code{PCCP}) links
 \val{bg-pccp-reach-products-pct}\% of the products to another product. These are mostly DVDs and
-videos, which hold \val{bg-pccp-reach-test-pct}\% of the test edges. On the products \code{PCCP}
-does not reach, the searched sets trail the sets with a dense category path by \val{bg-4-gapabs-no}
-Hit@10 at four paths and by \val{bg-6-gapabs-no} at six (seed~1). On the products it reaches, they
-trail by only \val{bg-4-gapabs-reach} and \val{bg-6-gapabs-reach}. The loss thus sits mostly on the
-books and music for which the searched sets' category paths are empty.
+videos, which hold \val{bg-pccp-reach-test-pct}\% of the test edges. With $M = 6$, the searched sets
+trail M6 by \val{v3-bg-6-gapabs-no} Hit@10 on average on the products \code{PCCP} does not reach, and
+by only \val{v3-bg-6-gapabs-reach} on the products it reaches (seed~1). With six paths the loss thus
+sits mostly on books and music, the products for which the searched sets' category paths are empty.
+With $M = 4$ the two gaps are closer: \val{v3-bg-4-gapabs-no} against \val{v3-bg-4-gapabs-reach},
+measured against the mean of M5, M7 and M8.
 
 \paragraph{Why the searched sets lose.} The check above points to the near-empty category paths. In
 the search, a product that such a path cannot reach gets an all-zero feature for it. The zero still
@@ -126,8 +150,9 @@ the products and hence of the random negatives. The empty paths thus reveal the 
 part of a product's popularity. In HAN this cue is mostly gone: every product keeps its own features
 through a self-loop in every graph, so an empty channel only repeats them. HAN drops most of these
 channels. The searched sets then lack a category path that reaches books and music, and that is
-where they lose most. The search may also make less of a dense path than HAN, as it averages the
-path's features over all endpoints, while HAN attends over \val{han-set-topk} selected neighbours.
+where they lose most with six paths. The search may also make less of a dense path than HAN, as it
+averages the path's features over all endpoints, while HAN attends over \val{han-set-topk} selected
+neighbours.
 
 \paragraph{A control run.} After these results, one run per size (seed~1) tested this account. In
 \code{a1}, \code{PCP} (the dense category path of M5 and M6) replaced the near-empty
@@ -135,42 +160,53 @@ path's features over all endpoints, while HAN attends over \val{han-set-topk} se
 four paths (\val{chk-f4-below-m5} below M5) and from \val{chk-a1-6-hit} to \val{chk-f6-hit} at six
 (\val{chk-f6-below-m6} below M6, as HAN drops \val{chk-f6-dropped} near-empty paths). On
 products \code{PCCP} cannot reach, the gap to the manual set fell from \val{chk-a1-4-gap-no} to
-\val{chk-f4-gap-no} and from \val{chk-a1-6-gap-no} to \val{chk-f6-gap-no}. This also explains the
-random control: \val{chk-dense-n} of the \val{search-cands} candidates are dense category paths, so
-\val{chk-dense-p4}\% of all possible four-path draws and \val{chk-dense-p6}\% of six-path ones hold
-one. One post-hoc run does not change the main result.
+\valt{chk-f4-gap-no} and from \val{chk-a1-6-gap-no} to \val{chk-f6-gap-no}. A dense category path thus
+closes most of the gap on these products. This control run was carried out after the results were
+known, so it is not used to change the main result. Using the replaced set would mislead because it is
+no longer LMSPS's choice. As its title says, the paper evaluates the search itself.
 
-\subsection{Other models}
+\input{figures/f4_weights}
+
+\subsection{HAN and metapath2vec}
 \label{sec:res-models}
 
-GAT beats both meta-path models on every metric and in every user group. It reaches a Hit@10 of
-\val{gat-hit-mean}, against \val{han-r6d2-hit-s1} for HAN's validation pick and
-\val{mtv-m5-hit-mean} for metapath2vec's. On full ranking it reaches \val{gat-fhit-mean}, against
-\val{han-r6d2-fhit-s1} for HAN. Its lead over HAN is largest for users with few training edges:
-\val{gat-lead-d1} for 1--5 edges, \val{gat-lead-d2} for 6--20 and \val{gat-lead-d3} for 21 or
-more. Unlike the two meta-path models, GAT builds each user from the products the user reviewed,
-while HAN and metapath2vec learn a free vector per user that gets little signal from a handful of
-edges. This fits HGB's finding that a homogeneous GAT with proper inputs is a strong baseline
-\citep{lv2021hgb}. It also suggests that here the way users are represented matters more than which
-product-side meta-paths are chosen. Our design leaves out user-side meta-paths, which would test
-this.
+HAN beats metapath2vec on sampled Hit@10 in all \val{v3-han-wins-sampled} sets, but metapath2vec wins
+on full ranking in \val{v3-mtv-wins-full}, so the order of the two depends on the metric. The two
+models also prefer different sets: over the \val{v3-nsets} sets, their Hit@10 values have a Spearman
+correlation of only \val{v3-han-mtv-rho}. The choice of paths moves metapath2vec more than HAN. On
+sampled Hit@10, the sets with $M = 4$ paths span \valt{v3-mtv-4-hit-span} in metapath2vec against
+\val{v3-han-4-hit-span} in HAN, and the sets with $M = 6$ span \val{v3-mtv-6-hit-span} against
+\val{v3-han-6-hit-span}.
 
-HAN beats metapath2vec on sampled Hit@10 in all \val{han-wins-sampled} sets, but metapath2vec wins on
-full ranking in \val{mtv-wins-full}, so the order of the two depends on the metric. Every model
-clears the popularity floor (\val{pop-hit} sampled, \val{pop-fhit} on full ranking) except
-metapath2vec on M4, which reaches \val{mtv-m4-hit-s1}: that set has no path through users, so the
-users stay untrained.
+\paragraph{Why the two rankings differ.} In HAN, the order of the \val{v3-nsets} sets is much the same
+on both rankings (Spearman correlation \valt{v3-han-sf-rho}). In metapath2vec, the coefficient is only
+\valt{v3-mtv-sf-rho}. metapath2vec's two rankings seem to depend on two different things. On sampled
+Hit@10, the more near-empty category paths a set holds, the lower it scores (coefficient
+\valt{v3-mtv-empty-hit-rho}). The manual sets hold no such path, while every searched set holds at
+least one. metapath2vec gives every path of a set the same \val{mtv-set-walks-per-node} walks from
+each product and has no weight to turn a path down. In contrast, HAN drops most of these paths
+(Section~\ref{sec:res-weights}), and its coefficient is \valt{v3-han-empty-hit-rho}. On full ranking,
+the number of near-empty paths hardly relates to the order of metapath2vec's sets (coefficient
+\valt{v3-mtv-empty-fhit-rho}). The order then follows how varied the recommendation lists are: the
+number of different products in the full-ranking top 10s of the \val{bg-users} test users
+(coefficient \valt{v3-mtv-distinct-fhit-rho} at seed~1). With four paths, the lists of all three
+searched sets are more varied than those of all three manual sets. With six paths, the lists of M6
+are more varied than those of all three searched sets. This matches the full-ranking results of
+Section~\ref{sec:res-main}, where the searched sets are higher with four paths and M6 is higher with
+six. These are correlations over the \val{v3-nsets} sets rather than the result of a test of their own,
+so they only suggest an explanation.
 
 \subsection{Sensitivity}
 \label{sec:res-sensitivity}
 
-With a path-weight warm-up of \val{wu5-warmup} epochs instead of \val{han-set-beta-warmup}
-(seed~1, all 24 sets), HAN trains worse on average (\val{wu5-diff-mean} Hit@10, from
-\val{wu5-diff-min} to \val{wu5-diff-max}), drops more paths (\val{wu5-dropped} weights below
-\val{weight-drop}, against \val{han-dropped}) and orders the sets differently (Spearman
-\val{wu5-rho} with the main runs). The searched sets then come \val{wu5-4-pos} of eight at both
-sizes instead of last. At six paths the seed-1 comparison reverses: \code{a1} reaches
-\val{wu5-f6a1-hit} against \val{wu5-m6-hit} for M6, which keeps only \val{wu5-m6-kept} of its six
-paths. This check uses one seed and was not planned in advance, so it does not change the main
-result, but it shows that the comparison depends on how HAN learns its path weights: our
-conclusions hold for the \val{han-set-beta-warmup}-epoch warm-up.
+With a path-weight warm-up of \val{wu5-warmup} epochs instead of \val{han-set-beta-warmup} (seed~1,
+all \val{v3-nsets} sets), HAN trains worse on average (\val{v3-wu5-diff-mean} Hit@10, from
+\val{v3-wu5-diff-min} to \val{v3-wu5-diff-max}), drops more paths (\val{v3-wu5-dropped} weights below
+\val{weight-drop}, against \val{v3-han-dropped}) and orders the sets differently (Spearman
+\val{v3-wu5-rho} with the seed-1 main runs). The searched sets then come \val{v3-wu5-4-pos} of the
+\val{v3-han-4-nsets} sets with $M = 4$ and \val{v3-wu5-6-pos} of the \val{v3-han-6-nsets} with
+$M = 6$. With $M = 4$, the manual set is still higher in \val{v3-wu5-4-wins-man} of the
+\val{v3-han-4-hit-pairs} pairs. With $M = 6$, all three searched sets beat M6, which keeps only
+\val{wu5-m6-kept} of its six paths. This check uses one seed and was not planned in advance, so it
+does not change the main result, but it shows that the comparison depends on how HAN learns its path
+weights: our conclusions hold for the \val{han-set-beta-warmup}-epoch warm-up.

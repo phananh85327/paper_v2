@@ -6,46 +6,60 @@
 % minor ones of the old Threats list) and future work. The other Threats items are in Section 6 or
 % in the supplementary document. Claims stay within the full version's, and every number is \val{}
 % from numbers.tex. 13 December: future work (1) names the fix of the search, as the control run of
-% 7.4 answers the old item (whether a dense category path closes the gap).
+% 7.4 answers the old item (whether a dense category path closes the gap). 22 December 2026 (part E2,
+% mirroring paper_v2_vn): the 12-set comparison in Hit@10 terms, the verdict per model (manual design is
+% the safer choice for metapath2vec), no random control or GAT, the hardware cost of search, and
+% limitations for the two search sizes, the 12-set comparison set after the seed-1 results and the
+% meta-path-only scope. Every number is \val{} from numbers.tex or numbers_v3.tex.
 \section{Conclusion}
 \label{sec:conclusion}
 
-On a cleaned Amazon-Meta with three node types and \val{search-cands} candidate paths, automatic
-meta-path search comes fairly close to manual design for HAN-based product recommendation: the sets
-that a \val{search-runs-total}-run search chooses trail the manual sets by
-\val{han-6-hit-relabs}--\val{han-4-hit-relabs}\% on the metric fixed in advance and tie with them on
-full ranking. The loss sits mostly on the products that the searched sets' category paths cannot
-reach. Which way to choose therefore depends on the context. If an expert can design the paths in
-less time than the search takes (about \val{search-total-h} GPU hours here), manual design is the
-better choice. Without an expert, automatic search gives sets close to manual design with no domain
-knowledge. However, the random control shows that the choice of paths matters little on this small
-schema: random draws from the same candidates cost nothing and do at least as well as both ways
-(Section~\ref{sec:res-random}). The advantage of search (if any) more likely lies in larger schemas
-that are hard both to design by hand and to sample at random, which this study does not test. A
-type-blind GAT beats both meta-path models.
+On a cleaned version of the Amazon-Meta dataset with three node types and \val{search-cands} candidate
+paths, automatic meta-path search comes fairly close to manual design for HAN-based product
+recommendation. Averaged over each side's sets, the two ways are about level on the metric fixed in
+advance, and the searched sets are higher on full ranking. However, these means favour the searched
+sets because their group holds more six-path sets, the kind with the highest Hit@10 in HAN. At the same
+set size, the sets that a \val{search-runs-total}-run search chooses trail the manual sets by
+\val{v3-han-4-hit-relabs}--\valt{v3-han-6-hit-relabs}\% on the metric fixed in advance, with
+\val{v3-han-same-hit-sig-man} of \val{v3-han-same-hit-pairs} pairs at $p < 0.05$. On full ranking they
+are slightly ahead with four paths and level with six. With six paths, the loss sits mostly on the
+products that the searched sets' category paths cannot reach. In metapath2vec the gap on the metric
+fixed in advance is wider (\val{v3-mtv-4-hit-relabs}--\valt{v3-mtv-6-hit-relabs}\%). On full ranking,
+metapath2vec's searched sets are \val{v3-mtv-4-fhit-relabs}\% higher with four paths but
+\val{v3-mtv-6-fhit-relabs}\% lower with six. Which way to choose therefore depends on the context and
+on the model. For HAN, manual design is the better choice if an expert can design the paths in less
+time than the search takes (about \val{search-total-h} GPU hours here). Without an expert, automatic
+search gives sets close to manual design with no domain knowledge but demands a lot of hardware. For
+metapath2vec, manual design is the safer choice. A likely reason is that metapath2vec cannot turn down
+the near-empty paths that the search chooses (Section~\ref{sec:res-models}). The advantage of search
+(if any) more likely lies in larger schemas that are hard to design by hand, which this study does not
+test.
 
-The main lesson is that a search for a recommender should be judged by that recommender (as RMS does
-\citep{ning2022automatic}) or at least checked against random draws from its own candidates. The
-sets that LMSPS's own network judged best are not HAN's best. LMSPS's gains in HAN
-\citep[Table~4]{li2024longrange} were measured on node classification, where every node is encoded
-from its neighbourhood. In our link prediction, most of HAN's parameters are free user vectors that
-no meta-path shapes.
+The main lesson is that a search for a recommender should be judged by that recommender, as RMS does
+\citep{ning2022automatic}. On the metric fixed in advance, the sets that LMSPS's own network judged
+best are not HAN's best: LMSPS ranks high the near-empty category paths that HAN mostly drops.
+LMSPS's gains in HAN \citep[Table~4]{li2024longrange} were measured on node classification, where
+every node is encoded from its neighbourhood. In our link prediction, most of HAN's parameters are
+free user vectors that no meta-path shapes.
 
 \paragraph{Limitations.} The study uses one dataset, one task and one small schema, with
 product-side paths only. Its single random split ignores review dates, which lets a model learn from
 later interactions and can change how models rank \citep{ji2023leakage,meng2020splitting}. Every
-set uses one untuned configuration. With a shorter path-weight warm-up, the searched set beats the
-manual one at six paths in a check with a single seed (Section~\ref{sec:res-sensitivity}). Our
-search is smaller than the original paper's because it was sized for one GPU. Its runs agree beyond
-chance, but a larger search might choose differently. The manual sets were designed from stated
-principles rather than by a domain expert, so an expert might choose other sets. HAN's training had
-not fully converged: validation BPR still improved by up to \val{han-gain-max} in the last ten
-epochs, but by at most \val{searched-gain-max} for the searched sets. Longer training would
-therefore more likely widen than close the gap between the two ways. Products link only to their
-leaf categories (Section~\ref{sec:data}). With every ancestor linked, the candidates and the
-search's choices would differ.
+set uses one untuned configuration. With a shorter path-weight warm-up, all three searched sets with
+six paths beat the manual one in a check with a single seed (Section~\ref{sec:res-sensitivity}). The
+search ran at two set sizes only, so the same-size comparison covers only $M = 4$ and $M = 6$ paths.
+The sets and the main metric were fixed in advance, but the comparison of the \val{v3-nsets} sets was
+set up after the seed-1 results of every set. The paper compares only models that use meta-paths. Our
+search is smaller than the original paper's because of hardware limits. Its runs agree beyond chance,
+but a larger search might choose differently. The manual sets were designed from stated principles
+rather than by a domain expert, so an expert might choose other sets. HAN's training had not fully
+converged: validation BPR still improved by up to \val{v3-han-gain-max} in the last ten epochs, but by
+at most \val{v3-searched-gain-max} for the searched sets. Longer training would therefore more likely
+widen than close the gap between the two ways. Products link only to their leaf categories
+(Section~\ref{sec:data}). With every ancestor linked, the candidates and the search's choices would
+differ.
 
-Future work includes (1) a search that sees each product's own features or skips near-empty
-paths, (2) a search judged by its
-recommender (as in RMS), (3) user-side meta-paths, (4) the top-$k$ query of \citet{zhu2020topk}
-and (5) larger schemas, other datasets and splits by date, where a search may pay off.
+Future work includes (1) a search that also uses each product's own features or skips near-empty
+paths, (2) a search judged by its recommender (as in RMS), (3) user-side meta-paths, (4) the top-$k$
+query of \citet{zhu2020topk} and (5) larger schemas, other datasets and splits by date, where a search
+may pay off.
