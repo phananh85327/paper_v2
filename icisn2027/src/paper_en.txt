@@ -133,19 +133,19 @@ In HAN + LMSPS, each meta-path defines a neighbour graph over the products. Afte
 In metapath2vec + LMSPS, each meta-path gives a repeated template of node types for random walks that start at products. A skip-gram model learns user and product representations from the walks. All meta-paths of a set get the same walk budget. Both recommendation models are trained after LMSPS has finished choosing the sets.
 
 ::heading1
-Thiết lập thực nghiệm
+Experimental Setup
 
 ::heading2
-Cấu hình và các tập meta-path
+Configurations and Meta-Path Sets
 
 ::p1a
-Thực nghiệm xét bốn cấu hình là HAN, HAN + LMSPS, metapath2vec và metapath2vec + LMSPS. HAN và metapath2vec sử dụng các tập meta-path xác định trước theo các quan hệ của đồ thị, độ dài đường đi và độ bao phủ. Bảng 1 liệt kê 12 tập dùng trong thực nghiệm. Cặp so sánh chính được thiết lập ở M = 4 và M = 6. Hai tập ba meta-path được báo cáo để tham chiếu.
+The experiments cover four configurations: HAN, HAN + LMSPS, metapath2vec and metapath2vec + LMSPS. HAN and metapath2vec use meta-path sets designed in advance from the graph's relations, path length and coverage. Table 1 lists the {v:v3-nsets} sets of the experiments. The main comparisons are at *M* = 4 and *M* = 6, and the two sets with three meta-paths are reported for reference.
 
 ::tablecaption
-**Bảng 1. **Các tập meta-path dùng cho cả hai mô hình. P, U và C chỉ sản phẩm, người dùng và danh mục.
+**Table 1.** Meta-path sets used in both models. P, U and C stand for product, user and category.
 
 ::table copy=1
-**Tập** | **M** | **Meta-path**
+**Set** | **M** | **Meta-paths**
 M2 | 3 | PP, PUP, PCP
 M3 | 3 | PP, PUP, PPUP
 M5 | 4 | PP, PUP, PCP, PPUP
@@ -160,102 +160,102 @@ a2–6 | 6 | PCCP, PCCPCP, PPCCPP, PPUP, PUPPUP, PUPUP
 c–6 | 6 | PCCP, PCCPUP, PPCCPP, PPUPP, PUPPUP, PUPUP
 
 ::Normal
-Mỗi tập được huấn luyện với ba seed trên mỗi mô hình, tổng cộng 72 lần chạy. HAN dùng tám đầu chú ý 64 chiều và embedding người dùng 512 chiều. Metapath2vec dùng embedding 512 chiều và cửa sổ ngữ cảnh bằng 3. Adam dùng tốc độ học 0,001 cho LMSPS và HAN, 0,01 cho metapath2vec. Điểm lưu mô hình được chọn bằng BPR xác thực. Ngưỡng cải thiện là 0,0005, với độ kiên nhẫn 10 epoch cho HAN và 6 lần kiểm tra cho metapath2vec. Các lần chạy sử dụng NVIDIA RTX 4070 SUPER, Python 3.9.25 và PyTorch 2.1.2 với CUDA 12.1.
+Each set is trained with three seeds in each model, {v:v3-runs-total} runs in all. HAN uses {v:han-set-num-heads} attention heads of {v:han-set-head-dim} dimensions and {v:han-set-hidden}-dimensional user embeddings. For metapath2vec, the embeddings have {v:mtv-set-dim} dimensions and the context window is {v:mtv-set-window}. Adam is used with a learning rate of {v:han-set-lr} for LMSPS and HAN and {v:mtv-set-lr} for metapath2vec. The checkpoint is chosen by validation BPR. Training stops when validation BPR has not fallen by more than {v:han-set-min-delta} for {v:han-set-patience} epochs in HAN or {v:mtv-set-patience} checks in metapath2vec. All runs used one NVIDIA {v:env-gpu} with Python {v:env-python} and PyTorch {v:env-torch} (CUDA {v:env-cuda}).
 
 ::heading2
-Giao thức xếp hạng và độ đo
+Ranking Protocols and Metrics
 
 ::p1a
-Trong giao thức lấy mẫu, sản phẩm đúng được xếp hạng cùng 99 mẫu âm cố định. Trong giao thức toàn bộ, sản phẩm đúng được xếp cùng mọi sản phẩm đủ điều kiện đối với người dùng đó. Khi bằng điểm, sản phẩm đúng được xếp sau các ứng viên đồng điểm. Hit@10 là tỷ lệ cạnh kiểm thử có sản phẩm đúng ở một trong 10 vị trí đầu. Hit@10 lấy mẫu là độ đo chính được xác định trước. Kết quả xếp hạng toàn bộ được báo cáo vì lấy mẫu có thể làm thay đổi thứ tự các mô hình [7]. Kiểm định Welch hai phía [18] được dùng để mô tả các so sánh theo cặp, với ba seed mỗi tập và giá trị p chưa hiệu chỉnh cho nhiều phép kiểm định.
+In the sampled protocol, the true product is ranked against {v:split-negatives} fixed negatives. In the full protocol, it is ranked against every product that the user has no edge to. Ties count against the model, as the true product is placed below every candidate with the same score. Hit@10 is the share of test edges whose true product ranks in the top 10. Sampled Hit@10 is the main metric and was fixed in advance. Full-ranking results are reported because sampling can change the order of the models [7]. Welch's two-sided *t*-test [18] describes the pairwise comparisons, with three seeds per set and *p*-values that are not corrected for multiple tests.
 
 ::heading1
-Kết quả thực nghiệm
+Experimental Results
 
 ::heading2
-So sánh bốn cấu hình ở cùng số meta-path
+Four Configurations at the Same Number of Meta-Paths
 
 ::p1a
-Theo Bảng 2, HAN + LMSPS đứng thứ hai theo Hit@10 lấy mẫu ở cả M = 4 và M = 6. Hai cấu hình metapath2vec đạt điểm cao hơn HAN + LMSPS khi xếp hạng toàn bộ. Trong các tập của từng kiến trúc, M6 đạt Hit@10 lấy mẫu cao nhất đối với HAN (0,687), còn M5 đạt giá trị cao nhất đối với metapath2vec (0,640). So sánh ở cùng kích thước tập hạn chế ảnh hưởng của việc mỗi nhóm có số tập bốn và sáu meta-path khác nhau.
+In Table 2, HAN + LMSPS ranks second on sampled Hit@10 at both *M* = 4 and *M* = 6. Both metapath2vec configurations score above HAN + LMSPS on full ranking. Among the sets of each model, M6 has the highest sampled Hit@10 in HAN ({v:v3-han-m6-hit-mean}) and M5 the highest in metapath2vec ({v:v3-mtv-m5-hit-mean}). Each of these two manual sets also has the lowest mean validation BPR of the {v:v3-nsets} sets in its model, so choosing by validation alone would have found it before the test results were known. Comparing at the same set size limits the effect of the two groups holding different numbers of sets with four and six meta-paths.
 
 ::tablecaption
-**Bảng 2. **Hit@10 trên tập kiểm thử ở cùng số lượng meta-path. Mỗi ô là trung bình theo nhóm sau khi lấy trung bình ba seed cho từng tập.
+**Table 2.** Test Hit@10 at the same number of meta-paths. Each cell is the group mean after averaging the three seeds of each set.
 
 ::table copy=2
-**M** | **Phương pháp** | **Lấy mẫu** | **Toàn bộ**
-4 | HAN | **0,663** | 0,0213
-4 | HAN + LMSPS | 0,646 | 0,0219
-4 | metapath2vec | 0,630 | 0,0235
-4 | metapath2vec + LMSPS | 0,610 | **0,0315**
-6 | HAN | **0,687** | 0,0246
-6 | HAN + LMSPS | 0,666 | 0,0244
-6 | metapath2vec | 0,637 | **0,0314**
-6 | metapath2vec + LMSPS | 0,593 | 0,0266
+**M** | **Method** | **Sampled** | **Full**
+4 | HAN | **{v:v3-han-4-hit-mean-man}** | {v:v3-han-4-fhit-mean-man}
+4 | HAN + LMSPS | {v:v3-han-4-hit-mean-srch} | {v:v3-han-4-fhit-mean-srch}
+4 | metapath2vec | {v:v3-mtv-4-hit-mean-man} | {v:v3-mtv-4-fhit-mean-man}
+4 | metapath2vec + LMSPS | {v:v3-mtv-4-hit-mean-srch} | **{v:v3-mtv-4-fhit-mean-srch}**
+6 | HAN | **{v:v3-han-6-hit-mean-man}** | {v:v3-han-6-fhit-mean-man}
+6 | HAN + LMSPS | {v:v3-han-6-hit-mean-srch} | {v:v3-han-6-fhit-mean-srch}
+6 | metapath2vec | {v:v3-mtv-6-hit-mean-man} | **{v:v3-mtv-6-fhit-mean-man}**
+6 | metapath2vec + LMSPS | {v:v3-mtv-6-hit-mean-srch} | {v:v3-mtv-6-fhit-mean-srch}
 
 ::heading2
-Tác động của LMSPS trong từng mô hình
+Effect of LMSPS within Each Model
 
 ::p1a
-Bảng 3 cho thấy so với HAN, HAN + LMSPS giảm Hit@10 lấy mẫu 2,6% với bốn meta-path và 3,0% với sáu meta-path. Cả 12 cặp tập cùng kích thước đều nghiêng về HAN, trong đó 10 cặp có p < 0,05 theo kiểm định chưa hiệu chỉnh. Khi xếp hạng toàn bộ, mức thay đổi tương ứng là +2,7% và −0,5%. Với metapath2vec, việc tích hợp LMSPS cho mức tăng lớn nhất ở M = 4 theo xếp hạng toàn bộ, nhưng kết quả giảm ở M = 6. Theo giao thức lấy mẫu, metapath2vec + LMSPS giảm ở cả hai kích thước.
+Table 3 shows that HAN + LMSPS is {v:v3-han-4-hit-relabs}% lower than HAN on sampled Hit@10 with four meta-paths and {v:v3-han-6-hit-relabs}% lower with six. All {v:v3-han-same-hit-pairs} same-size pairs of sets favour HAN, {v:v3-han-same-hit-sig-man} of them at *p* < 0.05 in an uncorrected test. On full ranking, the changes are {v:v3-han-4-fhit-rel}% with four meta-paths and {v:v3-han-6-fhit-rel}% with six. With metapath2vec, adding LMSPS gives the largest gain of the table on full ranking at *M* = 4 but a drop at *M* = 6. On the sampled protocol, metapath2vec + LMSPS is lower at both sizes.
 
 ::tablecaption
-**Bảng 3. **Mức thay đổi tương đối của Hit@10 so với mô hình tương ứng ở cùng số meta-path.
+**Table 3.** Relative change in Hit@10 against the corresponding model at the same number of meta-paths.
 
 ::table copy=3
-**Phương pháp** | **M** | **Δ lấy mẫu** | **Δ toàn bộ**
-HAN + LMSPS | 4 | −2,6% | +2,7%
-HAN + LMSPS | 6 | −3,0% | −0,5%
-metapath2vec + LMSPS | 4 | −3,2% | +33,7%
-metapath2vec + LMSPS | 6 | −7,0% | −15,2%
+**Method** | **M** | **Δ sampled** | **Δ full**
+HAN + LMSPS | 4 | {v:v3-han-4-hit-rel}% | {v:v3-han-4-fhit-rel}%
+HAN + LMSPS | 6 | {v:v3-han-6-hit-rel}% | {v:v3-han-6-fhit-rel}%
+metapath2vec + LMSPS | 4 | {v:v3-mtv-4-hit-rel}% | {v:v3-mtv-4-fhit-rel}%
+metapath2vec + LMSPS | 6 | {v:v3-mtv-6-hit-rel}% | {v:v3-mtv-6-fhit-rel}%
 
 ::Normal
-Bảng 4 báo cáo trung bình và độ lệch chuẩn qua ba seed cho từng tập. Ở M = 4, tập c đạt Hit@10 lấy mẫu 0,657 khi đưa vào HAN, cao nhất trong ba tập tìm được. Theo xếp hạng toàn bộ, c và a2 có điểm cao hơn từng tập M5, M7, M8. Ở M = 6, ba tập a1, a2 và c cùng đạt 0,666 theo độ chính xác hiển thị của độ đo lấy mẫu. Các kết quả từng tập cho thấy mức thay đổi trong Bảng 3 là trung bình nhóm và một số tập khác nhau về kết quả dù có cùng kích thước.
+Table 4 reports the mean and standard deviation over three seeds for each set. At *M* = 4, set c reaches a sampled Hit@10 of {v:v3-han-f4c-hit-mean} in HAN, the highest of the three searched sets. On full ranking, c and a2 score above each of M5, M7 and M8. At *M* = 6, all three searched sets reach {v:v3-han-f6a1-hit-mean} at the printed precision of the sampled metric. The per-set results show that the changes in Table 3 are group means and that sets of the same size can differ in their results.
 
 ::tablecaption
-**Bảng 4. **Hit@10 của từng tập meta-path, trung bình ± độ lệch chuẩn qua ba seed. m2v là metapath2vec.
+**Table 4.** Hit@10 of each meta-path set, mean ± standard deviation over three seeds. m2v is metapath2vec.
 
 ::table copy=4
-**Tập** | **M** | **HAN lấy mẫu** | **HAN toàn bộ** | **m2v lấy mẫu** | **m2v toàn bộ**
-M6 | 6 | 0,687±0,004 | 0,0246±0,0011 | 0,637±0,002 | 0,0314±0,0006
-a1–6 | 6 | 0,666±0,002 | 0,0245±0,0004 | 0,589±0,002 | 0,0263±0,0005
-a2–6 | 6 | 0,666±0,001 | 0,0242±0,0004 | 0,592±0,000 | 0,0261±0,0008
-c–6 | 6 | 0,666±0,001 | 0,0247±0,0002 | 0,599±0,001 | 0,0275±0,0009
-M5 | 4 | 0,664±0,002 | 0,0211±0,0004 | 0,640±0,002 | 0,0272±0,0002
-M8 | 4 | 0,662±0,001 | 0,0211±0,0003 | 0,618±0,001 | 0,0154±0,0003
-M7 | 4 | 0,662±0,007 | 0,0217±0,0010 | 0,632±0,002 | 0,0279±0,0008
-c–4 | 4 | 0,657±0,003 | 0,0229±0,0003 | 0,625±0,002 | 0,0363±0,0004
-M3 | 3 | 0,647±0,010 | 0,0201±0,0014 | 0,621±0,003 | 0,0435±0,0023
-a2–4 | 4 | 0,645±0,005 | 0,0221±0,0011 | 0,605±0,002 | 0,0302±0,0001
-M2 | 3 | 0,643±0,007 | 0,0178±0,0012 | 0,636±0,003 | 0,0262±0,0002
-a1–4 | 4 | 0,635±0,003 | 0,0207±0,0005 | 0,600±0,004 | 0,0279±0,0010
+**Set** | **M** | **HAN sampled** | **HAN full** | **m2v sampled** | **m2v full**
+M6 | 6 | {v:v3-han-m6-hit-mean}±{v:v3-han-m6-hit-sd} | {v:v3-han-m6-fhit-mean}±{v:v3-han-m6-fhit-sd} | {v:v3-mtv-m6-hit-mean}±{v:v3-mtv-m6-hit-sd} | {v:v3-mtv-m6-fhit-mean}±{v:v3-mtv-m6-fhit-sd}
+a1–6 | 6 | {v:v3-han-f6a1-hit-mean}±{v:v3-han-f6a1-hit-sd} | {v:v3-han-f6a1-fhit-mean}±{v:v3-han-f6a1-fhit-sd} | {v:v3-mtv-f6a1-hit-mean}±{v:v3-mtv-f6a1-hit-sd} | {v:v3-mtv-f6a1-fhit-mean}±{v:v3-mtv-f6a1-fhit-sd}
+a2–6 | 6 | {v:v3-han-f6a2-hit-mean}±{v:v3-han-f6a2-hit-sd} | {v:v3-han-f6a2-fhit-mean}±{v:v3-han-f6a2-fhit-sd} | {v:v3-mtv-f6a2-hit-mean}±{v:v3-mtv-f6a2-hit-sd} | {v:v3-mtv-f6a2-fhit-mean}±{v:v3-mtv-f6a2-fhit-sd}
+c–6 | 6 | {v:v3-han-f6c-hit-mean}±{v:v3-han-f6c-hit-sd} | {v:v3-han-f6c-fhit-mean}±{v:v3-han-f6c-fhit-sd} | {v:v3-mtv-f6c-hit-mean}±{v:v3-mtv-f6c-hit-sd} | {v:v3-mtv-f6c-fhit-mean}±{v:v3-mtv-f6c-fhit-sd}
+M5 | 4 | {v:v3-han-m5-hit-mean}±{v:v3-han-m5-hit-sd} | {v:v3-han-m5-fhit-mean}±{v:v3-han-m5-fhit-sd} | {v:v3-mtv-m5-hit-mean}±{v:v3-mtv-m5-hit-sd} | {v:v3-mtv-m5-fhit-mean}±{v:v3-mtv-m5-fhit-sd}
+M8 | 4 | {v:v3-han-m8-hit-mean}±{v:v3-han-m8-hit-sd} | {v:v3-han-m8-fhit-mean}±{v:v3-han-m8-fhit-sd} | {v:v3-mtv-m8-hit-mean}±{v:v3-mtv-m8-hit-sd} | {v:v3-mtv-m8-fhit-mean}±{v:v3-mtv-m8-fhit-sd}
+M7 | 4 | {v:v3-han-m7-hit-mean}±{v:v3-han-m7-hit-sd} | {v:v3-han-m7-fhit-mean}±{v:v3-han-m7-fhit-sd} | {v:v3-mtv-m7-hit-mean}±{v:v3-mtv-m7-hit-sd} | {v:v3-mtv-m7-fhit-mean}±{v:v3-mtv-m7-fhit-sd}
+c–4 | 4 | {v:v3-han-f4c-hit-mean}±{v:v3-han-f4c-hit-sd} | {v:v3-han-f4c-fhit-mean}±{v:v3-han-f4c-fhit-sd} | {v:v3-mtv-f4c-hit-mean}±{v:v3-mtv-f4c-hit-sd} | {v:v3-mtv-f4c-fhit-mean}±{v:v3-mtv-f4c-fhit-sd}
+M3 | 3 | {v:v3-han-m3-hit-mean}±{v:v3-han-m3-hit-sd} | {v:v3-han-m3-fhit-mean}±{v:v3-han-m3-fhit-sd} | {v:v3-mtv-m3-hit-mean}±{v:v3-mtv-m3-hit-sd} | {v:v3-mtv-m3-fhit-mean}±{v:v3-mtv-m3-fhit-sd}
+a2–4 | 4 | {v:v3-han-f4a2-hit-mean}±{v:v3-han-f4a2-hit-sd} | {v:v3-han-f4a2-fhit-mean}±{v:v3-han-f4a2-fhit-sd} | {v:v3-mtv-f4a2-hit-mean}±{v:v3-mtv-f4a2-hit-sd} | {v:v3-mtv-f4a2-fhit-mean}±{v:v3-mtv-f4a2-fhit-sd}
+M2 | 3 | {v:v3-han-m2-hit-mean}±{v:v3-han-m2-hit-sd} | {v:v3-han-m2-fhit-mean}±{v:v3-han-m2-fhit-sd} | {v:v3-mtv-m2-hit-mean}±{v:v3-mtv-m2-hit-sd} | {v:v3-mtv-m2-fhit-mean}±{v:v3-mtv-m2-fhit-sd}
+a1–4 | 4 | {v:v3-han-f4a1-hit-mean}±{v:v3-han-f4a1-hit-sd} | {v:v3-han-f4a1-fhit-mean}±{v:v3-han-f4a1-fhit-sd} | {v:v3-mtv-f4a1-hit-mean}±{v:v3-mtv-f4a1-hit-sd} | {v:v3-mtv-f4a1-fhit-mean}±{v:v3-mtv-f4a1-fhit-sd}
 
 ::heading2
-Chi phí và độ bao phủ meta-path
+Cost and Meta-Path Coverage
 
 ::p1a
-Toàn bộ 60 lần tìm kiếm tiêu tốn khoảng 20 giờ GPU. Trung vị mỗi lần là 18 phút với M = 4 và 21 phút với M = 6. Sau khi có tập đầu vào, huấn luyện một cấu hình HAN cần trung vị 8,6 phút GPU. Tổng thời gian của 72 lần huấn luyện mô hình gợi ý khoảng 9 giờ GPU. Việc xây dựng các tập xác định trước dùng thời gian thiết kế và một số phép kiểm tra độ bao phủ trên CPU.
+All {v:search-runs-total} search runs took about {v:search-total-h} GPU hours. The median run took {v:search-run-min-4} minutes with *M* = 4 and {v:search-run-min-6} minutes with *M* = 6. Once a set is given, training one HAN configuration takes a median of {v:v3-han-run-min} GPU minutes. The {v:v3-runs-total} runs of the recommendation models took about {v:v3-models-hours} GPU hours in all. Building the predefined sets took design time and a few coverage checks on the CPU. These {v:search-total-h} GPU hours on one consumer GPU buy meta-path sets chosen without domain knowledge. In HAN, the sets trail the hand-designed sets of their size on the main metric by {v:v3-han-4-hit-relabs}% with four meta-paths and {v:v3-han-6-hit-relabs}% with six. On full ranking they are {v:v3-han-4-fhit-relabs}% ahead with four meta-paths. Hand design needs no GPU time, so it remains the cheaper choice whenever an expert can design the sets in less time than the search takes.
 
 ::Normal
-Mỗi tập LMSPS chọn có ít nhất một meta-path danh mục với độ bao phủ thấp. Sáu ứng viên thuộc nhóm này khiến 76,2–81,1% sản phẩm không có láng giềng phân biệt trong đồ thị HAN tương ứng. Chẳng hạn, PCCP tạo được láng giềng cho 90,1% DVD, 2,2% sách và 5,3% sản phẩm nhạc. Qua ba seed, HAN gán trọng số dưới 0,01 cho 22 trong 42 lượt sử dụng các meta-path danh mục ít láng giềng. Với M = 6 và seed 1, chênh lệch Hit@10 lấy mẫu so với M6 là 0,031 ở nhóm sản phẩm không có láng giềng theo PCCP, so với 0,011 ở nhóm có láng giềng.
+Every set that LMSPS selects holds at least one low-coverage category meta-path. The six candidates of this kind leave {v:empty-isolated-min-pct}–{v:empty-isolated-max-pct}% of the products without a neighbour other than themselves in the corresponding HAN graph. For example, PCCP gives a neighbour to {v:pccp-reach-dvd-pct}% of the DVDs but only to {v:pccp-reach-book-pct}% of the books and {v:pccp-reach-music-pct}% of the music products. Over three seeds, HAN gives a weight below {v:weight-drop} to {v:v3-kind-empty-dropped-all} of the {v:v3-kind-empty-uses-all} uses of low-coverage category meta-paths. With *M* = 6 and seed 1, the searched sets trail M6 in sampled Hit@10 by {v:v3-bg-6-gapabs-no} on the products without a PCCP neighbour, against {v:v3-bg-6-gapabs-reach} on the products with one.
 
 ::Normal
-Trong phép kiểm tra bổ sung ở seed 1, thay PPCCPP trong a1 bằng PCP làm Hit@10 lấy mẫu tăng từ 0,6348 lên 0,6625 với M = 4 và từ 0,6658 lên 0,6805 với M = 6. Các tập thay thế được tạo sau khi có kết quả chính. Phép kiểm tra này gợi ý vai trò của độ bao phủ danh mục và cần được xác nhận qua nhiều seed.
+In an additional check at seed 1, replacing PPCCPP in a1 with PCP raised sampled Hit@10 from {v:chk-a1-4-hit} to {v:chk-f4-hit} with *M* = 4 and from {v:chk-a1-6-hit} to {v:chk-f6-hit} with *M* = 6. The replaced sets were built after the main results were known. This check suggests a role for category coverage, which needs to be confirmed over more seeds.
 
 ::tablecaption
-**Bảng 5. **Phân tích bổ sung tại seed 1 khi thay PPCCPP bằng PCP trong tập a1.
+**Table 5.** Additional check at seed 1: PCP replaces PPCCPP in set a1.
 
 ::table copy=5
-**M** | **Hit@10 a1** | **Hit@10 sau thay** | **Khoảng cách ở nhóm thiếu láng giềng¹**
-4 | 0,6348 | 0,6625 | 0,034 → 0,000
-6 | 0,6658 | 0,6805 | 0,031 → 0,012
+**M** | **Hit@10 a1** | **Hit@10 after replacement** | **Gap on products without neighbours^{1}**
+4 | {v:chk-a1-4-hit} | {v:chk-f4-hit} | {v:chk-a1-4-gap-no} → {v:chk-f4-gap-no}
+6 | {v:chk-a1-6-hit} | {v:chk-f6-hit} | {v:chk-a1-6-gap-no} → {v:chk-f6-gap-no}
 
 ::p1a size=9
-¹ Chênh lệch Hit@10 lấy mẫu so với tập đối chứng trên các sản phẩm không có láng giềng theo PCCP, trước và sau thay thế.
+^{1} Difference in sampled Hit@10 from the manual set of the same size (M5 or M6) on the products without a PCCP neighbour, before and after the replacement.
 
 ::Normal
-Mức tăng Hit@10 khi thay PPCCPP bằng PCP là 0,0277 với bốn meta-path và 0,0147 với sáu meta-path. Trên nhóm sản phẩm mà PCCP không nối được với sản phẩm khác, thay thế này thu hẹp khoảng cách với đối chứng xác định trước ở cả hai kích thước. Kết quả gợi ý nên xem xét độ bao phủ theo từng nhóm sản phẩm khi phân tích đầu ra LMSPS, vì một meta-path có thể phủ tốt DVD nhưng rất ít sách và sản phẩm nhạc.
+Replacing PPCCPP with PCP raises Hit@10 by {v:chk-f4-gain} with four meta-paths and {v:chk-f6-gain} with six. On the products that PCCP cannot link to another product, the replacement narrows the gap to the manual set at both sizes. The result suggests checking the coverage of each product group when the output of LMSPS is analysed, because a meta-path can cover DVDs well but very few books and music products.
 
 ::p1a
-Trên 12 tập meta-path, tương quan hạng Spearman giữa Hit@10 lấy mẫu và Hit@10 toàn bộ là 0,78 với HAN và 0,29 với metapath2vec. Với metapath2vec, số meta-path danh mục ít láng giềng tương quan −0,87 với Hit@10 lấy mẫu, trong khi hệ số tương ứng theo xếp hạng toàn bộ là −0,19. Ở phép phân tích seed 1 trên 5.000 người dùng kiểm thử, số sản phẩm phân biệt xuất hiện trong danh sách Top-10 tương quan 0,93 với Hit@10 toàn bộ của metapath2vec. Đây là các tương quan trên một nhóm tập hữu hạn. Chúng giúp mô tả vì sao kết quả theo giao thức lấy mẫu cần được đọc cùng kết quả xếp hạng toàn bộ, đặc biệt khi thay đổi mô hình mã hóa.
+Over the {v:v3-nsets} meta-path sets, the Spearman rank correlation between sampled and full-ranking Hit@10 is {v:v3-han-sf-rho} for HAN and {v:v3-mtv-sf-rho} for metapath2vec. For metapath2vec, the number of low-coverage category meta-paths has a correlation of {v:v3-mtv-empty-hit-rho} with sampled Hit@10, while the corresponding coefficient on full ranking is {v:v3-mtv-empty-fhit-rho}. In a seed-1 analysis of {v:bg-users} test users, the number of distinct products in the top-10 lists has a correlation of {v:v3-mtv-distinct-fhit-rho} with the full-ranking Hit@10 of metapath2vec. These are correlations over a limited group of sets. They help to describe why the results of the sampled protocol need to be read together with the full-ranking results, especially when the encoding model changes.
 
 ::heading1
 Kết luận
