@@ -43,7 +43,7 @@ LMSPS adapted to user–product link prediction, with a ranking loss and control
 Two rules that combine many search runs into three meta-path sets for each set size (Sect. 4.3).
 
 ::bulletitem
-A cleaned version of the Amazon-Meta dataset for link prediction, in which the share of test edges with a copy in training falls from {v:before-testleak-pct}% to {v:after-testleak-pct}% (Sect. 3.2).
+A cleaning procedure for the Amazon-Meta dataset that lowers the share of test edges with a copy in training from {v:before-testleak-pct}% to {v:after-testleak-pct}% (Sect. 3.2).
 
 ::bulletitem
 A same-size protocol with three seeds per set and both sampled and full ranking (Sects. 5 and 6). Together with the adapted pipeline, it gives a baseline for future meta-path search methods in recommendation.
@@ -134,7 +134,7 @@ The consensus set c is based on how often each meta-path appears. Each run votes
 Integration with Recommendation Models
 
 ::p1a
-In HAN + LMSPS, each meta-path defines a neighbour graph over the products. After every hop, pruning keeps each product’s {v:han-set-topk} strongest neighbours by walk count. The graph is then made binary and symmetric, and each product gets a self-loop. The attention layers of all meta-paths start from the same weights, and the semantic weights are held equal for the first {v:han-set-beta-warmup} epochs.
+In HAN + LMSPS, each meta-path defines a neighbour graph over the products. After every hop, each product keeps its {v:han-set-topk} strongest neighbours by walk count. The graph is then made binary and symmetric with self-loops. Unlike in the search, paths through users keep the training edge being scored. The attention layers of all meta-paths start from the same weights, and the semantic weights stay equal for the first {v:han-set-beta-warmup} epochs.
 
 ::Normal
 In metapath2vec + LMSPS, each meta-path gives a repeated template of node types for random walks from products. All meta-paths of a set get the same walk budget.
@@ -250,7 +250,7 @@ We proposed HAN + LMSPS, a two-stage pipeline that brings automatic meta-path se
 On Amazon-Meta, the sampled Hit@10 of HAN + LMSPS is {v:v3-han-4-hit-relabs}% below that of HAN with four meta-paths and {v:v3-han-6-hit-relabs}% below with six. On full ranking, it is {v:v3-han-4-fhit-relabs}% above with four and {v:v3-han-6-fhit-relabs}% below with six. With metapath2vec, the same sets fall further behind on sampled Hit@10. On full ranking they lead with four meta-paths and trail with six. The outcome therefore also depends on how a model uses the meta-paths. The {v:search-runs-total} search runs take about {v:search-total-h} GPU hours on one consumer GPU and need no domain knowledge. At this cost, the searched sets come on average within about {vt:v3-han-6-hit-relabs}% of the manual ones in HAN on the main metric but do not surpass them. Manual design remains the better choice when an expert can design the sets in less time than the search.
 
 ::Normal
-The study uses one dataset, one random split that ignores the review dates and two set sizes in the main comparison. The search space holds only meta-paths that start and end at a product. The manual sets were designed from general principles rather than by a domain expert, so an expert might choose other sets. The sets and the main metric were fixed in advance, but the comparison was narrowed to the {v:v3-nsets} sets of Table 1 after the seed-1 results were known. All manual sets with four or six meta-paths were kept. The study does not show that the search beats simpler choices such as random sets.
+The study uses one dataset, one random split that ignores the review dates and two set sizes in the main comparison. The search space holds only meta-paths that start and end at a product. The manual sets were designed from general principles rather than by a domain expert, so an expert might choose other sets. The sets and the main metric were fixed in advance, but the comparison was narrowed to the {v:v3-nsets} sets of Table 1 after the seed-1 results were known. All manual sets with four or six meta-paths were kept. The study does not show that the search beats simpler ways of choosing sets.
 
 ::Normal
 The search network averages features along each meta-path, while HAN weighs the neighbours with attention and metapath2vec gives every meta-path of a set the same walk budget. This may explain why the sets that LMSPS ranks highest are not always the best ones for the recommendation model. Each model uses one configuration, which was not tuned for accuracy. In an exploratory check at seed 1, the semantic weights of HAN were held equal for {v:wu5-warmup} epochs instead of {v:han-set-beta-warmup}. HAN then scored lower on average and the sets came out in a different order, with all three searched sets of six meta-paths above M6 on sampled Hit@10. Some HAN runs had also not fully converged. Their validation BPR still fell by up to {v:v3-han-gain-max} over the last ten epochs.
