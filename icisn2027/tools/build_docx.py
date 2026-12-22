@@ -87,6 +87,21 @@ def fill_cell(tc, text, numbers):
     make_runs(p, text, numbers, base)
 
 
+def set_properties(doc, blocks, numbers):
+    """Title and author of the file itself (shown by Word and PDF readers), taken from the source
+    instead of the template, whose title and subject are the Vietnamese ones."""
+    first = {}
+    for b in blocks:
+        first.setdefault(b['kind'], ' '.join(b['lines']))
+    props = doc.core_properties
+    for kind, name in (('papertitle', 'title'), ('author', 'author')):
+        if kind in first:
+            text = ''.join(run[0] for run in parse_inline(first[kind], numbers))
+            setattr(props, name, text.rstrip('*').strip())
+    props.subject = ''
+    props.last_modified_by = ''
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('source')
@@ -167,6 +182,7 @@ def main():
         except (ValueError, KeyError, IndexError) as e:
             sys.exit(f'{where}: {e}')
 
+    set_properties(doc, blocks, numbers)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     doc.save(args.out)
     print(f'{args.out}: {len(blocks)} blocks')

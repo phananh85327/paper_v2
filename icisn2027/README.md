@@ -23,16 +23,18 @@ equations and the table formatting.
         --numbers numbers.tex numbers_check.tex numbers_v3.tex
     python icisn2027/tools/progress.py icisn2027/src/paper_en.txt
 
-`build_docx.py` replaces the template's body block by block. `to_pdf.py` exports the result with
-LibreOffice to check pages and layout. `check_numbers.py` checks that every number placeholder
+`build_docx.py` replaces the template's body block by block and sets the file's title and author from
+the source. `to_pdf.py` exports the result with LibreOffice to check pages and layout. `check_numbers.py` checks that every number placeholder
 exists and lists every number typed into the text with the values it matches.
 `progress.py` lists the blocks still in Vietnamese. `docx_to_source.py` writes a Word file as a
 block source, for a new version from the teacher.
 
-Needs Python with `python-docx` and `lxml`, and LibreOffice with its Math module
-(`libreoffice-math`) for the PDF. Without the Math module the PDF shows no equations. With
-it, LibreOffice still draws the nested brackets of equation (2) as an inverted question mark.
-Word draws the equation correctly, so check equations and the final page count in Word.
+Needs Python with `python-docx` and `lxml`, and LibreOffice for the PDF. On Debian or Ubuntu:
+
+    apt-get install --no-install-recommends libreoffice-writer libreoffice-math hyphen-en-us
+
+Without `libreoffice-math` the PDF shows no equations. Without `hyphen-en-us` LibreOffice does not
+hyphenate as Word does, and the text runs about 13 lines longer. Check the final page count in Word.
 
 ## Source format
 
