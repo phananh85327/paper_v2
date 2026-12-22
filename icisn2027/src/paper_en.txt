@@ -1,6 +1,6 @@
 %% The English paper for ICISN 2027, built on the teacher's template (icisn2027/template/teacher_vi.docx).
-%% It starts as the teacher's Vietnamese text (src/paper_vi.txt); each phase replaces blocks with English,
-%% with every study number written as {v:key} or {vt:key}. tools/progress.py lists the blocks still in
+%% It started as the teacher's Vietnamese text (src/paper_vi.txt) and was put into English block by block,
+%% with every study number written as {v:key} or {vt:key}. tools/progress.py lists any block still in
 %% Vietnamese. Blocks follow the template body in order; see tools/docxsrc.py for the format.
 
 ::papertitle
@@ -241,7 +241,7 @@ a1–4 | 4 | {v:v3-han-f4a1-hit-mean}±{v:v3-han-f4a1-hit-sd} | {v:v3-han-f4a1-f
 Cost and Meta-path Coverage
 
 ::p1a
-All {v:search-runs-total} search runs took about {v:search-total-h} GPU hours on one consumer GPU. The median run took {v:search-run-min-4} minutes with *M* = 4 and {v:search-run-min-6} minutes with *M* = 6. Once a set is given, training one HAN configuration takes a median of {v:v3-han-run-min} GPU minutes. The {v:v3-runs-total} runs of the recommendation models took about {v:v3-models-hours} GPU hours in all. The manual sets needed design time and a few coverage checks on the CPU. The search chose its sets without domain knowledge. In HAN, they trail the manual sets of their size on the main metric by {v:v3-han-4-hit-relabs}% with four meta-paths and {v:v3-han-6-hit-relabs}% with six. On full ranking they are {v:v3-han-4-fhit-relabs}% ahead with four meta-paths and {v:v3-han-6-fhit-relabs}% behind with six. Hand design needs no GPU time, so it remains the cheaper choice whenever an expert can design the sets in less time than the search takes.
+All {v:search-runs-total} search runs took about {v:search-total-h} GPU hours on one consumer GPU. The median run took {v:search-run-min-4} minutes with *M* = 4 and {v:search-run-min-6} minutes with *M* = 6. Once a set is given, training one HAN configuration takes a median of {v:v3-han-run-min} GPU minutes. The {v:v3-runs-total} runs of the recommendation models took about {v:v3-models-hours} GPU hours in all. The manual sets needed design time and a few coverage checks on the CPU. The search chose its sets without domain knowledge. In HAN, they trail the manual sets of their size on the main metric by {v:v3-han-4-hit-relabs}% with four meta-paths and {v:v3-han-6-hit-relabs}% with six. On full ranking they are {v:v3-han-4-fhit-relabs}% ahead with four meta-paths and {v:v3-han-6-fhit-relabs}% behind with six. Manual design needs no GPU time, so it remains the cheaper choice whenever an expert can design the sets in less time than the search takes.
 
 ::Normal
 Every set that LMSPS selects holds at least one low-coverage category meta-path. We use this name for the six candidates that take a single step between categories (C–C), such as PCCP. They leave {v:empty-isolated-min-pct}–{v:empty-isolated-max-pct}% of the products without a neighbour other than themselves in the corresponding HAN graph. For example, PCCP gives a neighbour to {v:pccp-reach-dvd-pct}% of the DVDs but only to {v:pccp-reach-book-pct}% of the books and {v:pccp-reach-music-pct}% of the music products. Over three seeds, the semantic attention of HAN gives a weight below {v:weight-drop} to {v:v3-kind-empty-dropped-all} of the {v:v3-kind-empty-uses-all} uses of these meta-paths. With *M* = 6 and seed 1, the searched sets trail M6 on sampled Hit@10 by {v:v3-bg-6-gapabs-no} on the products without a PCCP neighbour, against {v:v3-bg-6-gapabs-reach} on the products with one.
@@ -267,22 +267,31 @@ Replacing PPCCPP with PCP raises Hit@10 by {v:chk-f4-gain} with four meta-paths 
 Over the {v:v3-nsets} meta-path sets, the Spearman rank correlation between sampled and full-ranking Hit@10 is {v:v3-han-sf-rho} for HAN and {v:v3-mtv-sf-rho} for metapath2vec. For metapath2vec, the number of low-coverage category meta-paths has a correlation of {v:v3-mtv-empty-hit-rho} with sampled Hit@10, while the corresponding coefficient on full ranking is {v:v3-mtv-empty-fhit-rho}. In a seed-1 analysis of {v:bg-users} test users, the number of distinct products in the top-10 lists has a correlation of {v:v3-mtv-distinct-fhit-rho} with the full-ranking Hit@10 of metapath2vec. These are correlations over a limited group of sets. They help to describe why the results of the sampled protocol need to be read together with the full-ranking results, especially when the encoding model changes.
 
 ::heading1
-Kết luận
+Conclusion
 
 ::p1a
-Bài báo đề xuất HAN + LMSPS, một quy trình hai giai đoạn tích hợp lựa chọn meta-path tự động vào hệ thống gợi ý sản phẩm. Ở giai đoạn tìm kiếm, LMSPS được điều chỉnh cho bài toán dự đoán liên kết người dùng–sản phẩm. Đặc trưng đồ thị được xây dựng để tránh làm lộ cạnh mục tiêu, và kết quả từ nhiều lần tìm kiếm được tổng hợp thành các tập meta-path ứng viên. Ở giai đoạn gợi ý, HAN sử dụng các tập đã chọn để học biểu diễn sản phẩm và xếp hạng theo từng người dùng. Biến thể metapath2vec + LMSPS được dùng để khảo sát hiệu quả của các tập meta-path trên một mô hình học biểu diễn dựa vào bước đi ngẫu nhiên.
+We proposed HAN + LMSPS, a two-stage pipeline that brings automatic meta-path selection into product recommendation. In the search stage, LMSPS is adapted to user–product link prediction. The graph features are built so that they never contain the edge being scored, and the results of many search runs are combined into three meta-path sets for each set size. In the recommendation stage, HAN uses a selected set to learn product representations and ranks the products for each user. The variant metapath2vec + LMSPS examines the same sets in a model that learns representations from random walks.
 
-::p1a
-Trên Amazon-Meta, so với HAN ở cùng số lượng meta-path, HAN + LMSPS có Hit@10 lấy mẫu thấp hơn 2,6% với bốn meta-path và 3,0% với sáu meta-path. Khi xếp hạng toàn bộ, Hit@10 tăng 2,7% với bốn meta-path và giảm 0,5% với sáu meta-path. Kết quả trên metapath2vec cho thấy hiệu quả của lựa chọn tự động còn phụ thuộc vào cách mô hình khai thác các đường đi. Với chi phí khoảng 20 giờ GPU cho 60 lần tìm kiếm, mức cải thiện quan sát được cần được xem xét cùng chi phí tính toán và độ bao phủ của các meta-path được chọn.
+::Normal
+On Amazon-Meta, the sampled Hit@10 of HAN + LMSPS is {v:v3-han-4-hit-relabs}% below that of HAN with four meta-paths and {v:v3-han-6-hit-relabs}% below with six. On full ranking, it is {v:v3-han-4-fhit-relabs}% above with four and {v:v3-han-6-fhit-relabs}% below with six. With metapath2vec, the same sets fall further behind on sampled Hit@10. On full ranking they are {v:v3-mtv-4-fhit-relabs}% ahead with four meta-paths and {v:v3-mtv-6-fhit-relabs}% behind with six. The outcome of automatic selection therefore also depends on how a model uses the meta-paths. The {v:search-runs-total} search runs take about {v:search-total-h} GPU hours on one consumer GPU and need no domain knowledge. At this cost, the searched sets come on average within about {vt:v3-han-6-hit-relabs}% of the manual ones in HAN on the main metric but do not surpass them. Manual design remains the better choice when an expert can design the sets in less time than the search takes. In every case, the quality of the selected sets should be judged together with the computing cost and the coverage of their meta-paths.
 
-::p1a
-Thực nghiệm sử dụng một bộ dữ liệu, một phép chia ngẫu nhiên và hai kích thước tập meta-path. Không gian tìm kiếm chỉ gồm các meta-path bắt đầu và kết thúc ở nút sản phẩm. Mạng tìm kiếm lấy trung bình đặc trưng dọc theo meta-path, trong khi HAN gán trọng số chú ý cho các láng giềng sau khi cắt tỉa. Metapath2vec cấp cùng ngân sách bước đi cho mỗi meta-path và không có cơ chế chú ý ngữ nghĩa để điều chỉnh đóng góp của từng đường đi. Những khác biệt này có thể giải thích vì sao tập được LMSPS ưu tiên chưa chắc cho kết quả tốt nhất ở mô hình gợi ý. Ngoài ra, phép kiểm tra thăm dò với một seed cho thấy thứ tự các tập thay đổi khi rút ngắn giai đoạn khởi động của HAN. Quan sát này cần được xác nhận qua nhiều seed.
+::Normal
+The study is limited in its data and design. It uses one dataset, one random split that ignores the review dates and two set sizes in the main comparison. The search space holds only meta-paths that start and end at a product. The manual sets were designed from general principles rather than by a domain expert, so an expert might choose other sets. The sets and the main metric were fixed in advance, but the comparison was narrowed to the {v:v3-nsets} sets of Table 1 after the seed-1 results were known. All manual sets with four or six meta-paths were kept. The comparison covers manual and LMSPS-selected sets only. It does not show that the search beats simpler choices such as drawing sets at random.
 
-::p1a
-Trước hết, có thể đưa độ bao phủ theo nhóm sản phẩm vào tiêu chí tìm kiếm để hạn chế việc chọn các meta-path danh mục chỉ tạo láng giềng cho một phần nhỏ sản phẩm. Tiếp theo, có thể dùng điểm xác thực của chính HAN để xếp hạng lại một danh sách ngắn các tập do LMSPS tìm được, qua đó kiểm tra mức độ phù hợp giữa tiêu chí tìm kiếm và chất lượng gợi ý, đồng thời đo chi phí phát sinh. Cuối cùng, cần đánh giá trên các đồ thị có lược đồ đa dạng hơn, mở rộng ứng viên sang các meta-path phía người dùng và chia tương tác theo thứ tự thời gian để kiểm tra khả năng gợi ý các sản phẩm mà người dùng sẽ tương tác trong tương lai.
+::Normal
+Other limits come from the models. The search network averages features along each meta-path, while HAN gives attention weights to the neighbours left after pruning. In metapath2vec, every meta-path of a set gets the same walk budget and no semantic attention adjusts how much each path contributes. These differences may explain why the sets that LMSPS ranks highest are not always the best ones for the recommendation model. Each model uses one configuration for all sets, and this configuration was not tuned for accuracy. In an exploratory check at seed 1, the semantic weights of HAN were held equal for {v:wu5-warmup} epochs instead of {v:han-set-beta-warmup}. HAN then scored lower on average and the sets came out in a different order, with all three searched sets of six meta-paths above M6 on sampled Hit@10. This observation needs to be confirmed over more seeds. Some HAN runs had also not fully converged. Their validation BPR still fell by up to {v:v3-han-gain-max} over the last ten epochs and by at most {v:v3-searched-gain-max} for the searched sets.
+
+::Normal
+The adapted pipeline and the same-size protocol are a baseline for future search methods. A first step is to add the coverage of each product group to the search objective, so that the search avoids category meta-paths that give neighbours to only a small share of the products. A second step is to take a short list of the sets that LMSPS finds and re-rank it by the validation score of HAN itself. This judges the sets by the recommender, as Ning et al. [14] do. It would show how well the search objective agrees with recommendation quality and what the extra step costs. Finally, the pipeline should be evaluated on graphs with richer schemas and with user-side meta-paths among the candidates. Splitting the interactions by time would test whether it can recommend the products that users interact with later.
+
+::acknowlegments
+**Acknowledgments.** The author thanks Dr. Ngo Duong Ha and Dr. Pham Nguyen Huy Phuong for supervising the master’s thesis on which this paper is based.
+
+::acknowlegments
+**Disclosure of Interests.** The author has no competing interests to declare that are relevant to the content of this article.
 
 ::heading1 ppr=75
-Tài liệu tham khảo
+References
 
 ::referenceitem ppr=76
 Ding, Y., Yao, Q., Zhao, H., Zhang, T.: DiffMG: Differentiable meta graph search for heterogeneous graph neural networks. In: Proc. KDD, pp. 279–288. ACM (2021). https://doi.org/10.1145/3447548.3467447
@@ -309,7 +318,7 @@ Krichene, W., Rendle, S.: On sampled metrics for item recommendation. Commun. AC
 Leskovec, J., Adamic, L.A., Huberman, B.A.: The dynamics of viral marketing. ACM Trans. Web 1(1), article 5 (2007). https://doi.org/10.1145/1232722.1232727
 
 ::referenceitem ppr=84
-Li, C., Guo, Z., He, Q., He, K.: Long-range meta-path search on large-scale heterogeneous graphs. In: Advances in Neural Information Processing Systems, vol. 37. Curran Associates (2024). https://doi.org/10.52202/079017-1404
+Li, C., Guo, Z., He, Q., He, K.: Long-range meta-path search on large-scale heterogeneous graphs. In: Advances in Neural Information Processing Systems, vol. 37, pp. 44240–44268. Curran Associates (2024). https://doi.org/10.52202/079017-1404
 
 ::referenceitem ppr=85
 Liu, H., Simonyan, K., Yang, Y.: DARTS: Differentiable architecture search. In: Proc. ICLR (2019). https://arxiv.org/abs/1806.09055
@@ -330,10 +339,10 @@ Ning, W., Cheng, R., Shen, J., Haldar, N.A.H., Kao, B., Yan, X., et al.: Automat
 Rendle, S., Freudenthaler, C., Gantner, Z., Schmidt-Thieme, L.: BPR: Bayesian personalized ranking from implicit feedback. In: Proc. UAI, pp. 452–461. AUAI Press (2009)
 
 ::referenceitem ppr=91
-Shi, J., Ji, H., Shi, C., Wang, X., Zhang, Z., Zhou, J.: Heterogeneous graph neural network for recommendation (2020). https://doi.org/10.48550/arXiv.2009.00799
+Shi, J., Ji, H., Shi, C., Wang, X., Zhang, Z., Zhou, J.: Heterogeneous graph neural network for recommendation. arXiv:2009.00799 (2020). https://doi.org/10.48550/arXiv.2009.00799
 
 ::referenceitem ppr=92
-Wang, X., Ji, H., Shi, C., Wang, B., Cui, P., Yu, P.S., et al.: Heterogeneous graph attention network. In: Proc. WWW, pp. 2022–2032. ACM (2019). https://doi.org/10.1145/3308558.3313562
+Wang, X., Ji, H., Shi, C., Wang, B., Ye, Y., Cui, P., et al.: Heterogeneous graph attention network. In: Proc. WWW, pp. 2022–2032. ACM (2019). https://doi.org/10.1145/3308558.3313562
 
 ::referenceitem ppr=93
 Welch, B.L.: The generalization of “Student’s” problem when several different population variances are involved. Biometrika 34(1–2), 28–35 (1947). https://doi.org/10.2307/2332510

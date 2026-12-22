@@ -16,8 +16,8 @@ Source format (one file per language, e.g. src/paper_en.txt):
 
 A block starts with a line "::<style> [key=value ...]". <style> is the Word style id of the
 template (papertitle, author, address, abstract, keywords, heading1, heading2, p1a, Normal,
-figurecaption, tablecaption, equation, referenceitem). The text lines that follow, up to the
-next "::" line, are joined with single spaces. Keys:
+figurecaption, tablecaption, equation, acknowlegments, referenceitem). The text lines that follow,
+up to the next "::" line, are joined with single spaces. Keys:
     ppr=N      copy the paragraph properties of the template's body element N (alignment,
                keep-with-next, indents) instead of using the style alone
     size=PT    set every run of the paragraph to PT points (e.g. the 9 pt note under a table)

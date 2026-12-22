@@ -10,7 +10,7 @@ equations and the table formatting.
 |---|---|
 | `template/teacher_vi.docx` | The teacher's Vietnamese version, unchanged. Every build starts from it. |
 | `src/paper_vi.txt` | The teacher's text as a block source, written from the template by `docx_to_source.py`. |
-| `src/paper_en.txt` | The English paper. It starts as the Vietnamese text; each phase replaces blocks with English. |
+| `src/paper_en.txt` | The English paper, put into English block by block from the teacher's text. |
 | `tools/` | The build and the checks (below); `compare_docx.py` checks two Word files element by element. |
 | `build/` | Generated `.docx` and `.pdf` files (not committed). |
 
@@ -26,7 +26,7 @@ equations and the table formatting.
 `build_docx.py` replaces the template's body block by block and sets the file's title and author from
 the source. `to_pdf.py` exports the result with LibreOffice to check pages and layout. `check_numbers.py` checks that every number placeholder
 exists and lists every number typed into the text with the values it matches.
-`progress.py` lists the blocks still in Vietnamese. `docx_to_source.py` writes a Word file as a
+`progress.py` lists any block still in Vietnamese. `docx_to_source.py` writes a Word file as a
 block source, for a new version from the teacher.
 
 Needs Python with `python-docx` and `lxml`, and LibreOffice for the PDF. On Debian or Ubuntu:
@@ -40,9 +40,9 @@ hyphenate as Word does, and the text runs about 13 lines longer. Check the final
 
 Each block starts with `::<style>`, the Word style of the template (`papertitle`, `author`,
 `address`, `abstract`, `keywords`, `heading1`, `heading2`, `p1a`, `Normal`, `figurecaption`,
-`tablecaption`, `referenceitem`), and its text follows on the next lines. Figures, equations and
-tables are `::figure copy=N`, `::equation copy=N` and `::table copy=N`, followed by one line per
-table row with cells separated by ` | `. Inline: `**bold**`, `*italic*`, `^{sup}`, `_{sub}`.
+`tablecaption`, `acknowlegments`, `referenceitem`), and its text follows on the next lines.
+Figures, equations and tables are `::figure copy=N`, `::equation copy=N` and `::table copy=N`,
+followed by one line per table row with cells separated by ` | `. Inline: `**bold**`, `*italic*`, `^{sup}`, `_{sub}`.
 `tools/docxsrc.py` describes every option.
 
 Numbers are never typed into the English text: `{v:key}` prints the value of `key` from the
