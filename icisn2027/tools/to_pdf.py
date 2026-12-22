@@ -5,12 +5,14 @@ Two Linux packages matter: libreoffice-math (without it no equation shows) and h
 (without it LibreOffice does not hyphenate as Word does, and the text runs about 13 lines longer).
 With both, the page count should be close to Word's. Check the final count in Word itself.
 
-The export works on a temporary copy, so the Word file is not changed. The copy works around two
+The export works on a temporary copy, so the Word file is not changed. The copy works around three
 LibreOffice faults:
   - a lone + or - as a superscript (p^+ in equation (2)) prints as an inverted question mark, so
     these signs are marked as plain text
   - some words that are split over two lines lose their hyphen, so the export is repeated with a
     soft hyphen at each of these points until none is left
+  - names marked "do not check spelling" (metapath2vec) are hyphenated, which Word does not do, so
+    they get no language in the copy
 
     python icisn2027/tools/to_pdf.py icisn2027/build/paper_en.docx
 """
@@ -39,7 +41,7 @@ def document_xml(path):
 
 
 def copy_for_libreoffice(src, dst, splits):
-    """Copy a .docx with the two workarounds; splits is a set of (left, right) word parts."""
+    """Copy a .docx with the three workarounds; splits is a set of (left, right) word parts."""
     root = document_xml(src)
     for run in root.iterfind(f'.//{M}sup/{M}r'):
         text = run.find(f'{M}t')
@@ -53,6 +55,10 @@ def copy_for_libreoffice(src, dst, splits):
         for child in list(props):
             props.remove(child)
         etree.SubElement(props, f'{M}nor')
+    for mark in root.iter(f'{W}noProof'):
+        lang = etree.Element(f'{W}lang')
+        lang.set(f'{W}val', 'zxx')
+        mark.getparent().append(lang)
     for text in root.iter(f'{W}t'):
         for left, right in splits:
             text.text = re.sub(rf'\b{left}{right}\b', f'{left}\u00ad{right}', text.text or '')

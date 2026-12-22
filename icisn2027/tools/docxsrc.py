@@ -21,8 +21,15 @@ up to the next "::" line, are joined with single spaces. Keys:
     ppr=N      copy the paragraph properties of the template's body element N (alignment,
                keep-with-next, indents) instead of using the style alone
     size=PT    set every run of the paragraph to PT points (e.g. the 9 pt note under a table)
+    jc=J       alignment of the paragraph: both (justified), center, left or right
+    before=PT  space before the paragraph in points (e.g. 12 after a table)
     copy=N     figure / equation / table: copy the template's N-th one (1-based)
-    image=P width=CM   figure: insert the image file P at CM centimetres wide instead
+    image=P width=CM   figure: put P.png and P.svg (P is a path in icisn2027/) into the template's
+               figure paragraph at CM centimetres wide; the block's text is the alternative text
+    align=ABC  table: one letter per column (l, c, r). The table then gets Springer's three rules
+               instead of a line under every row, and is centred
+    groups=N,N table with align: rows (1 = first row under the header) that start a new group and
+               get a little space above
 
 Inline markup inside text and table cells:
     **bold**  *italic*  ***bold italic***  ^{superscript}  _{subscript}  \\t (tab)
@@ -59,6 +66,19 @@ def trim(value, mark='.'):
     m = re.escape(mark)
     value = re.sub(m + r'([0-9]*[1-9])0+$', lambda g: mark + g.group(1), value)
     return re.sub(m + r'0+$', '', value)
+
+
+NBSP = '\u00a0'
+
+
+def tie(text):
+    """Marked-up text with non-breaking spaces where a line break reads badly: HAN + LMSPS, M = 4,
+    p < 0.05, Table 2, Sect. 4.3 and before a citation. The longer metapath2vec + LMSPS may break,
+    as keeping it whole stretches the line before it."""
+    text = text.replace('HAN + LMSPS', f'HAN{NBSP}+{NBSP}LMSPS')
+    text = re.sub(r'(?<=\*) ([=<]) (?=\d)', rf'{NBSP}\1{NBSP}', text)
+    text = re.sub(r'\b(Table|Sects?\.|Fig\.|Figure|Dr\.) (?=[0-9A-Z])', rf'\1{NBSP}', text)
+    return re.sub(r' (?=\[\d)', NBSP, text)
 
 
 def parse_source(text):
