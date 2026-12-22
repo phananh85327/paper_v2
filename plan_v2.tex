@@ -490,8 +490,8 @@ box: the paper has 9 pages, with the main text ending about 7.9 pages in, and th
 From 20 to 21 December 2026 the Vietnamese version (\code{paper_v2_vn}, branch \code{claude/v3-12-sets},
 commit 07d41b8) moved to the 12-set design: six manual sets (M2, M3, M5--M8) against six LMSPS sets
 (\code{a1}, \code{a2} and \code{c} with four and six paths), three seeds each, compared by their
-Hit@10 scores, with no random draws, popularity model or GAT in the main text. The author then
-reviewed it in full. Parts E1--E5 bring the result into this version on the branch
+Hit@10 scores, with no random draws, popularity model or GAT in the main text. It was then
+reviewed in full. Parts E1--E5 bring the result into this version on the branch
 \code{claude/v3-12-sets}: the content follows the Vietnamese text, the wording stays this version's
 where the content did not change, and Vietnamese-only edits (commas, the word \emph{nó}, the glossary's
 terms) do not carry over. This version's own rules still hold: no semicolons and no short asides
@@ -538,7 +538,20 @@ between two commas in the visible text.
         Vietnamese review of 5.1 and 5.2, missed in E1), and in Section~C a training edge must not leak
         into the features used to predict it. Not mirrored, as they only concern Vietnamese: dropping
         \emph{song sinh} (twin products stays) and most of the \emph{nó} changes.
-  \item \textbf{Final checks}: keys against the Vietnamese version, clean builds, a marked copy.
+  \item \textbf{Final checks} (done 22 December). Across the paper (all sections, tables and figures)
+        and the supplement, every \verb|\val| and \verb|\valt| key, reference, label and citation
+        matches the Vietnamese version, with one wording difference: Section~5.1 gives the number of
+        sets once (\emph{few enough to score and rank them all}) where the Vietnamese repeats it. The
+        numbers written out in the text differ only by language (0.05 against 0,05, \emph{four paths}
+        against $M = 4$, the dates). No semicolon is left in the visible text. One aside between two
+        commas (the comparison sentence of Section~2) became two sentences, and a source comment of the
+        statements file no longer names the statement that was dropped. The branch values of the
+        numbers files are defined but printed nowhere, as in the Vietnamese version. Both documents
+        build with pdfLaTeX without errors, missing values or overfull lines (10 and 6 pages, one
+        notice that page~5 of the supplement has a column of floats only). The marked copy compares
+        the paper with \code{main} (166e8d0, the build of the repository PDF): latexdiff for the
+        sections and figures, Tables~2--4 marked by hand, the dropped footnote and the old reference to
+        Section~7.2 written out. The repository PDFs are not rebuilt.
 \end{enumerate}
 
 \end{document}
