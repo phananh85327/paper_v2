@@ -5,7 +5,7 @@ template, so the result keeps its Springer layout. The figure and the tables' ru
 come from the template too, unless the source sets them (options image= and align=).
 
     python icisn2027/tools/build_docx.py icisn2027/src/paper_en.txt icisn2027/build/paper_en.docx \
-        --ties --numbers numbers.tex numbers_check.tex numbers_v3.tex
+        --ties --page-numbers --numbers numbers.tex numbers_check.tex numbers_v3.tex
 """
 
 import argparse
@@ -15,6 +15,7 @@ import re
 import sys
 
 from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.opc.packuri import PackURI
 from docx.opc.part import Part
@@ -240,10 +241,28 @@ def set_properties(doc, blocks, numbers):
     props = doc.core_properties
     for kind, name in (('papertitle', 'title'), ('author', 'author')):
         if kind in first:
-            text = ''.join(run[0] for run in parse_inline(first[kind], numbers))
+            text = ''.join(run[0] for run in parse_inline(first[kind], numbers) if run[3] != 'superscript')
             setattr(props, name, text.rstrip('*').strip())
     props.subject = ''
     props.last_modified_by = ''
+
+
+def add_page_numbers(doc):
+    """A centred page number at the foot of every page, so that a comment can point to a page.
+    The template keeps separate footers for odd and even pages, so both get one. Springer sets its
+    own page numbers in the printed book."""
+    section = doc.sections[0]
+    for footer in (section.footer, section.even_page_footer):
+        footer.is_linked_to_previous = False
+        p = footer.paragraphs[0]
+        p.style = doc.styles['Footer']
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.first_line_indent = Cm(0)
+        field = etree.SubElement(p._p, q('fldSimple'))
+        field.set(q('instr'), ' PAGE ')
+        run = etree.SubElement(field, q('r'))
+        etree.SubElement(etree.SubElement(run, q('rPr')), q('rStyle')).set(q('val'), 'PageNumber')
+        etree.SubElement(run, q('t')).text = '1'
 
 
 def main():
@@ -253,6 +272,7 @@ def main():
     ap.add_argument('--template', default=TEMPLATE)
     ap.add_argument('--numbers', nargs='*', default=[], help='numbers files with \\setval lines')
     ap.add_argument('--ties', action='store_true', help='non-breaking spaces in HAN + LMSPS, M = 4, Table 2, ... and no hyphen in metapath2vec')
+    ap.add_argument('--page-numbers', action='store_true', help='a centred page number at the foot of every page')
     args = ap.parse_args()
 
     numbers = load_numbers(args.numbers)
@@ -277,6 +297,10 @@ def main():
         kind, attrs, text = b['kind'], b['attrs'], ' '.join(b['lines'])
         if args.ties and kind != 'referenceitem':
             text = tie(text)
+        if args.ties and kind == 'author':
+            text = re.sub('(?<!,) ', '\u00a0', text)  # each name stays on one line
+        if args.ties and kind == 'address':
+            text = text.replace('Ho Chi Minh City,', 'Ho\u00a0Chi\u00a0Minh\u00a0City,')
         where = f"{args.source}:{b['line_no']}"
         try:
             if kind == 'figure':
@@ -341,6 +365,8 @@ def main():
 
     drop_unused_images(doc)
     set_properties(doc, blocks, numbers)
+    if args.page_numbers:
+        add_page_numbers(doc)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     try:
         doc.save(args.out)

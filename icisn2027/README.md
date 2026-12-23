@@ -40,7 +40,7 @@ Close `paper_en.docx` and `paper_en.pdf` before building again, as Windows locks
 
 ## Single tools (run from the repository root)
 
-    python icisn2027/tools/build_docx.py icisn2027/src/paper_en.txt icisn2027/build/paper_en.docx --ties --numbers numbers.tex numbers_check.tex numbers_v3.tex
+    python icisn2027/tools/build_docx.py icisn2027/src/paper_en.txt icisn2027/build/paper_en.docx --ties --page-numbers --numbers numbers.tex numbers_check.tex numbers_v3.tex
     python icisn2027/tools/to_pdf.py icisn2027/build/paper_en.docx
     python icisn2027/tools/check_numbers.py icisn2027/src/paper_en.txt --numbers numbers.tex numbers_check.tex numbers_v3.tex
     python icisn2027/tools/progress.py icisn2027/src/paper_en.txt
@@ -74,6 +74,9 @@ numbers files (`numbers.tex`, `numbers_check.tex`, `numbers_v3.tex`, the ones pa
 
 - The teacher's structure and framing stay; the English wording follows paper_v2 wherever a
   passage matches, and every number comes from the numbers files.
+- As the teacher asked on 23 December 2026, headings are in sentence case, the running text has no
+  bold and every page has a number at its foot. Springer corrects the capitals of headings and sets
+  the final page numbers itself.
 - ICISN accepts at most 10 pages. The longer text from before the final cuts is in commit ef2dcce.
 - `build_docx.py` on `src/paper_vi.txt` reproduces the teacher's file exactly (checked element by
   element and page by page), so any change in the English build comes from the English source and

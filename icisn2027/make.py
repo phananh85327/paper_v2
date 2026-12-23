@@ -57,7 +57,7 @@ def main():
                  f'for this Python: {sys.executable}')
 
     numbers = ['--numbers', *(os.path.join(ROOT, n) for n in NUMBERS)]
-    tool('build_docx.py', SOURCE, DOCX, '--ties', *numbers)
+    tool('build_docx.py', SOURCE, DOCX, '--ties', '--page-numbers', *numbers)
     print(f'Word file: {DOCX}')
     check = tool('check_numbers.py', SOURCE, *numbers)
     if ', 0 unknown;' not in check:
