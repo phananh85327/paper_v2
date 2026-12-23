@@ -13,9 +13,6 @@ Phan Hoang Tuan Anh^{1}, Pham Nguyen Huy Phuong^{1}, Ngo Duong Ha^{1}, Phan Thi 
 ^{1} Faculty of Information Technology, Ho Chi Minh City University of Industry and Trade, Ho Chi Minh City, Vietnam
 
 ::address
-phananh85327@gmail.com, phuongpnh@huit.edu.vn, hand@huit.edu.vn,
-
-::address
 maiphantn@huit.edu.vn (\*Corresponding author)
 
 ::abstract
